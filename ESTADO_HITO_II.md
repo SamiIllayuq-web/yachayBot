@@ -8,7 +8,8 @@
 **Ruta:** `/home/saminillayuq/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/yachaybot_ia`
 **Curso:** Inteligencia Artificial — UNH, VIII ciclo, Sección B, 2026-II
 **Metodología:** Matt Pocock (grill → PRD → Kanban → AFK → QA). Ver `matt/matt.txt`
-**Última actualización:** 2026-11-16 (sesión T3 + T4)
+**Última actualización:** 2026-11-16 (sesión T3 + T4, luego sesión de
+planificación de Unidad III)
 
 > **Para retomar el trabajo:** leer este archivo completo, luego
 > `git log --oneline` y `git status`. Todo el avance está commiteado.
@@ -182,6 +183,82 @@ capítulo 11 y el 16:
 - Promedio 6,09 s · 100 % de registros con respuesta · 0 incidencias
 - SHA-256 de `server.py` v1: `f61e63c8720328920c2eba899e10a9960a9e18d9eb01ad2bd370bcd8015f973d`
 - SHA-256 de la base v1: `54fbc3d464a353402ef78bcb40542ede9963690cf3033284fcfeaab630e9c03e`
+
+---
+
+## 9b. Unidad III (semana 10) — sesión de planificación del 2026-11-16
+
+> **Decisión PENDIENTE de Giordan.** No se ha escrito código de la Unidad III.
+> Esta sección existe para que la próxima sesión no vuelva a Investigar lo
+> mismo. El detalle largo está en `docs/PLAN_UNIDAD_III.md`.
+
+### Diagnóstico: 3 semanas de atraso
+
+El integrador exige por semana: 8 → Hito II, 9 → base de conocimiento,
+10 → embeddings, 11 → búsqueda semántica, 12 → Hito III (RAG), 13–15 →
+algoritmo genético, 16 → Hito IV.
+
+**`cursoIA/Semana_08/` está VACÍA**: el Hito II del integrador nunca se
+entregó, aunque el código sí existe (94 pruebas verdes). Es el hueco más
+urgente y el más barato de cerrar.
+
+### Dónde encaja el RAG sin rediseñar
+
+El agente docente ya tiene la herramienta `resumir_historial`, pero **filtra
+por tema y fecha; no busca por significado**. El hueco exacto de la Unidad
+III es ese interior: pasarlo de "filtrar" a "recuperar por similitud" +
+una segunda herramienta `buscar_documentos` + corpus propio del dominio.
+
+### Restricciones del entorno (verificadas, no reintentar)
+
+| Recurso | Estado |
+|---|---|
+| `pgvector` en PostgreSQL 18.6 | ❌ NO disponible (sin sudo, sin paquete apt) |
+| Búsqueda vectorial | → NumPy en Python (defendible: corpus pequeño, exhaustiva, sin dependencia extra) |
+| `fastembed` 0.9.1 | ✅ instalable en Py3.14 (exige `onnxruntime>=1.24.2`) |
+| `scikit-learn` 1.9.1 | ✅ tiene cp314 → línea base TF-IDF que pide la guía S10 |
+| `torch` / `sentence-transformers` | ⚠️ torch 2.15 tiene cp314 pero ~2.5 GB; `transformers` más frágil |
+| Groq | ✅ **SÍ tiene embeddings** (`nomic-embed-text-v1.5`) → misma clave |
+| Ollama | ❌ no instalado (instalador OK; RTX 3050 4 GB puede correr `nomic-embed-text`/`bge-m3`) |
+| Red → HuggingFace | ✅ 200 |
+
+### Tres planes propuestos (elegir uno)
+
+- **A — Material MINEDU + RAG docente** (recomendado): corpus curricular
+  real; cumple "información propia del dominio" del §10 del integrador;
+  reutiliza el agente ya construido.
+- **B — RAG sobre el historial del robot** (el más rápido): 51 interacciones
+  como corpus; cero fricción, pero corpus pequeño y argumento más débil
+  frente al requisito de dominio propio.
+- **C — El robot pregunta al curriculum** (el más ambicioso): el pipeline
+  `/talk` recupera del corpus antes de responder; toca `server.py` y pisa
+  el Hito II.
+
+### Bug real detectado (no es limpieza)
+
+**`server.py:179` y `server.py:382` usan `io.BytesIO()` pero `server.py` NO
+tiene `import io`.** La v1 sí lo tenía (`git show v1.0-sqlite:server.py`
+línea 16). Es un **NameError en runtime** con audio real en `/talk`. Los
+tests no lo detectan porque mockean `transcribir` y `sintetizar`. Arreglar
+con test rojo primero. Verificado por grep, 2026-11-16.
+
+### Preguntas abiertas para Giordan (pendientes de respuesta)
+
+1. ¿Material curricular del MINEDU propio o hay que buscarlo en fuentes
+   públicas? (decide Plan A vs B)
+2. ¿Se instala Ollama para embeddings 100 % locales?
+3. ¿Se recupera la Semana 8 (Hito II)?
+4. ¿El corpus es material oficial o propio de Tayacaja / YRACJA?
+
+### Refactor pendiente (priorizado)
+
+| Qué | Prioridad |
+|---|---|
+| `import io` ausente en `server.py` | P0 — bug de runtime |
+| `agente_docente.py` (v1 SQLite) vs `web/agente.py` (v2 PG) | P1 — decidir si la v1 se queda como test congelado |
+| `voz/` vacío; la voz sigue en `server.py` (657 líneas) | P2 — mover en T7/T8 |
+| `server.py` → `server.py.old` (SHA `f61e63c8...` del ZIP) | P2 — al reescribir el informe en T8 |
+| `requirements.txt` sin sqlalchemy/alembic/psycopg | P2 — parte de T7 |
 
 ---
 

@@ -36,6 +36,20 @@
 - [x] T9a · Remoto GitHub configurado; rama `master` y tag `v1.0-sqlite` subidos
 - [ ] T9b · Tag `v2.0-postgres` al cerrar el hito (bloqueado por T8)
 
+## Fase 4 — Unidad III (semanas 9-12 del Proyecto Integrador)
+
+> **Bloqueada: esperando decisión de Giordan.** El plan está en
+> `docs/PLAN_UNIDAD_III.md`. No se escribe código antes de que se elija entre
+> los planes A (material MINEDU), B (historial del robot), C (RAG en `/talk`)
+> o D (reconstruir la capa web sobre los datos existentes).
+
+- [ ] U3-S8 · Recuperar el Hito II del integrador: `cursoIA/Semana_08/` está vacía (el código sí existe)
+- [ ] U3-S9 · Base de conocimiento: inventario de documentos, criterio de inclusión, limpieza
+- [ ] U3-S10 · Embeddings: representación vectorial + primeras pruebas de similitud (+ línea base TF-IDF)
+- [ ] U3-S11 · Búsqueda semántica: consultas de prueba, fragmentos recuperados, análisis de pertinencia
+- [ ] U3-S12 · Hito III: RAG funcional, arquitectura v3, comparación sin RAG vs con RAG
+- [ ] U3-REF · Arreglar `import io` ausente en `server.py` (NameError en runtime con audio real)
+
 ## Notas de secuencia
 
 - T3 es la rebanada que da feedback end-to-end pronto: si funciona, el resto son variaciones.
