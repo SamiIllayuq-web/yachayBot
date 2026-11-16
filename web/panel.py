@@ -10,7 +10,7 @@ import csv
 import io
 from datetime import datetime, timedelta
 
-from flask import Blueprint, Response, jsonify, render_template, request, url_for
+from flask import Response, jsonify, render_template, request, url_for
 
 from almacen.sesiones import sesion_datos
 from almacen.repositorio import RepositorioInteracciones
@@ -92,12 +92,12 @@ def crear_panel():
         template_folder=str(__import__("pathlib").Path(__file__).resolve().parent.parent / "templates"),
     )
 
-    # El blueprint no lleva nombre propio para que los endpoints se
-    # llame dashboard, api_estadisticas y exportar_csv, igual que en la v1.
-    # Los templates los usan con url_for y no deben cambiar.
-    bp = Blueprint(__name__.rsplit(".", 1)[-1], __name__)
+    # Las rutas se registran directamente sobre `app`, igual que en la v1.
+    # Un Blueprint antepondria su nombre a los endpoints ("panel.dashboard")
+    # y el template reventaria con url_for('dashboard') al renderizar.
+    # Flask no admite un blueprint sin nombre, asi que esta es la via.
 
-    @bp.get("/dashboard")
+    @app.get("/dashboard")
     def dashboard():
         dias, tema = leer_filtros_peticion()
         estadisticas = obtener_estadisticas(dias, tema)
@@ -114,10 +114,10 @@ def crear_panel():
             dias=dias,
             tema_seleccionado=tema,
             opciones_dias=opciones_dias,
-            exportar_url=url_for("panel.exportar_csv", dias=dias, tema=tema),
+            exportar_url=url_for("exportar_csv", dias=dias, tema=tema),
         )
 
-    @bp.get("/api/estadisticas")
+    @app.get("/api/estadisticas")
     def api_estadisticas():
         dias, tema = leer_filtros_peticion()
         datos = obtener_estadisticas(dias, tema)
@@ -135,7 +135,7 @@ def crear_panel():
             }
         )
 
-    @bp.get("/exportar.csv")
+    @app.get("/exportar.csv")
     def exportar_csv():
         dias, tema = leer_filtros_peticion()
         desde, hasta = _rango_por_dias(dias)
@@ -168,11 +168,6 @@ def crear_panel():
             mimetype="text/csv; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
         )
-
-    # El blueprint se registra sin prefijo para conservar los nombres de
-    # endpoint de la v1 (dashboard, api_estadisticas, exportar_csv). Los
-    # templates los usan tal cual y no deben cambiar.
-    app.register_blueprint(bp)
 
     registrar_agente(app, lambda: "")
 

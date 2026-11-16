@@ -125,6 +125,15 @@ class PanelSobrePostgres(unittest.TestCase):
         respuesta = self.cliente.get("/dashboard?dias=0")
         self.assertEqual(respuesta.status_code, 200)
 
+    def test_01b_los_endpoints_conservan_el_nombre_de_la_v1(self):
+        # Un blueprint antepondria "panel." a los endpoints y el template
+        # reventaria con url_for('dashboard') al renderizar. Los nombres se
+        # fijan aqui para que el fallo no vuelva a colarse.
+        nombres = {regla.endpoint for regla in self.app.url_map.iter_rules()}
+        for esperado in ("dashboard", "api_estadisticas", "exportar_csv"):
+            self.assertIn(esperado, nombres)
+        self.assertNotIn("panel.dashboard", nombres)
+
     def test_02_api_de_estadisticas_coincide_con_la_base(self):
         respuesta = self.cliente.get("/api/estadisticas?dias=0")
         self.assertEqual(respuesta.status_code, 200)
