@@ -202,6 +202,16 @@ class PanelSobrePostgres(unittest.TestCase):
     def test_10_la_pagina_del_agente_sigue_disponible(self):
         self.assertEqual(self.cliente.get("/agente").status_code, 200)
 
+    def test_11_la_raiz_muestra_el_portal(self):
+        """La raiz debe abrir el portal, no devolver un 404.
+
+        Quien abre http://127.0.0.1:8000 en el navegador no va a saber que
+        la ruta buena es /dashboard. La raiz debe redirigir al panel.
+        """
+        respuesta = self.cliente.get("/")
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertIn("/dashboard", respuesta.headers["Location"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

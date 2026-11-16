@@ -10,7 +10,7 @@ import csv
 import io
 from datetime import datetime, timedelta
 
-from flask import Response, jsonify, render_template, request, url_for
+from flask import Response, jsonify, redirect, render_template, request, url_for
 
 from almacen.sesiones import sesion_datos
 from almacen.repositorio import RepositorioInteracciones
@@ -100,6 +100,16 @@ def crear_panel(key_loader=None):
     # Un Blueprint antepondria su nombre a los endpoints ("panel.dashboard")
     # y el template reventaria con url_for('dashboard') al renderizar.
     # Flask no admite un blueprint sin nombre, asi que esta es la via.
+
+    @app.get("/")
+    def raiz():
+        """La raiz abre el panel.
+
+        Quien escribe http://127.0.0.1:8000 en el navegador no sabe que
+        la ruta del panel es /dashboard. Sin esto, abrir el servidor
+        devuelve un 404.
+        """
+        return redirect(url_for("dashboard"))
 
     @app.get("/dashboard")
     def dashboard():
