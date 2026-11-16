@@ -51,6 +51,9 @@ def obtener_estadisticas(dias=30, tema="Todos") -> dict:
         )
         recientes = repositorio.recientes(tema=tema, desde=desde, hasta=hasta)
         temas_disponibles = repositorio.temas_disponibles()
+        # Total sin filtros: sirve para avisar cuando el filtro activo oculta
+        # datos. Sin esto, un panel vacio hace pensar que no hay historial.
+        total_sin_filtro = repositorio.contar()
 
     total = resumen["total"]
     max_tema = max((fila["cantidad"] for fila in por_tema), default=1)
@@ -78,6 +81,11 @@ def obtener_estadisticas(dias=30, tema="Todos") -> dict:
             for fila in reversed(por_dia)
         ],
         "temas_disponibles": temas_disponibles,
+        # Cuando el filtro activo deja la vista vacia pero la base si tiene
+        # datos, el panel lo dice y ofrece ver todo el historial. Sin esto
+        # el docente concluye que no hay registros.
+        "filtro_oculta_datos": total == 0 and total_sin_filtro > 0,
+        "total_sin_filtro": total_sin_filtro,
     }
 
 

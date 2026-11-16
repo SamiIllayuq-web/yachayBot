@@ -108,6 +108,16 @@
       font-size: 13px;
       line-height: 1.5;
     }
+    .aviso-vacio {
+      border-left: 4px solid var(--ambar);
+      background: #fffbeb;
+    }
+    .titulo-aviso {
+      font-weight: 700;
+      color: var(--ambar);
+      margin: 0 0 8px;
+    }
+    .aviso-vacio p { margin: 8px 0; font-size: 14px; }
     footer { color: #667d85; text-align: center; font-size: 12px; padding: 4px 20px 25px; }
     @media (max-width: 850px) {
       .tarjetas { grid-template-columns: repeat(2, 1fr); }
@@ -157,6 +167,20 @@
       <article class="tarjeta"><span>Incidencias detectadas</span><strong>{{ datos.incidencias }}</strong></article>
       <article class="tarjeta"><span>Tiempo promedio</span><strong>{{ datos.promedio_s }} s</strong></article>
     </section>
+
+    {% if datos.filtro_oculta_datos %}
+    <section class="panel aviso-vacio">
+      <p class="titulo-aviso">Esta vista sale vacia, pero la base si tiene historial</p>
+      <p>
+        Hay <strong>{{ datos.total_sin_filtro }}</strong> interacciones registradas y
+        ninguna cae en el periodo que estas viendo. El historial de la v1 es de
+        agosto de 2026.
+      </p>
+      <p>
+        <a class="boton" href="{{ url_for('dashboard', dias=0, tema=tema_seleccionado) }}">Ver todo el historial</a>
+      </p>
+    </section>
+    {% endif %}
 
     <section class="dos-columnas">
       <article class="panel">

@@ -212,6 +212,35 @@ class PanelSobrePostgres(unittest.TestCase):
         self.assertEqual(respuesta.status_code, 302)
         self.assertIn("/dashboard", respuesta.headers["Location"])
 
+    def test_12_el_panel_avisa_cuando_el_filtro_oculta_datos(self):
+        """Un panel vacio sin explicacion hace pensar que no hay historial.
+
+        El historial de la v1 es de agosto y el filtro por defecto son 30
+        dias: el panel sale vacio aunque la base tenga 51 interacciones.
+        El panel debe decirlo y ofrecer ver todo el historial.
+        """
+        # El filtro por defecto (30 dias) deja fuera los datos de referencia.
+        respuesta = self.cliente.get("/dashboard")
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.get_data(as_text=True)
+
+        self.assertIn("Esta vista sale vacia", html)  # avisador en la pagina
+        self.assertIn("dias=0", html)  # atajo para ver todo el historial
+
+    def test_13_con_todo_el_historial_se_ven_las_filas(self):
+        """Con dias=0 el panel muestra las interacciones, con su id."""
+        respuesta = self.cliente.get("/dashboard?dias=0")
+        self.assertEqual(respuesta.status_code, 200)
+        html = respuesta.get_data(as_text=True)
+        self.assertIn("dame una definicion de matematica", html)
+        self.assertNotIn("Esta vista sale vacia", html)
+
+    def test_14_el_aviso_no_aparece_cuando_si_hay_datos_en_el_periodo(self):
+        """Si el periodo elegido tiene datos, no hay nada que avisar."""
+        respuesta = self.cliente.get("/dashboard?dias=0&tema=Matemática")
+        html = respuesta.get_data(as_text=True)
+        self.assertNotIn("Esta vista sale vacia", html)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
