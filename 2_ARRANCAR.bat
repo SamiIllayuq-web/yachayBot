@@ -1,6 +1,7 @@
 @echo off
 title YACHAYBOT - Servidor y analitica educativa
 cd /d "%~dp0"
+setlocal
 
 echo ============================================================
 echo   YACHAYBOT - ARRANCAR EL CEREBRO
@@ -12,10 +13,13 @@ if exist clave.txt (
 ) else (
     echo No encuentro clave.txt.
     echo Pega tu nueva clave de Groq y presiona Enter.
-    set /p GROQ_API_KEY=Clave: 
+    set /p GROQ_API_KEY=Clave:
     echo %GROQ_API_KEY%>clave.txt
 )
 
+echo.
+echo PostgreSQL debe estar arrancado. Compruebalo con 1b_PREPARAR_BASE.bat
+echo La base de datos se crea y actualiza con Alembic, no a mano.
 echo.
 echo Direcciones IPv4 disponibles en esta laptop:
 ipconfig | findstr /C:"IPv4"
@@ -33,3 +37,4 @@ python server.py
 echo.
 echo El servidor se detuvo.
 pause
+endlocal
