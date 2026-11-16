@@ -81,8 +81,12 @@ def obtener_estadisticas(dias=30, tema="Todos") -> dict:
     }
 
 
-def crear_panel():
-    """Crea la aplicacion Flask con el panel y las rutas del agente."""
+def crear_panel(key_loader=None):
+    """Crea la aplicacion Flask con el panel y las rutas del agente.
+
+    `key_loader` es el callback que entrega la clave del proveedor de texto
+    del agente docente. El servidor lo pasa para que use la clave de Groq.
+    """
     from flask import Flask
 
     from web.agente import registrar_agente
@@ -169,22 +173,25 @@ def crear_panel():
             headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
         )
 
-    registrar_agente(app, lambda: "")
+    registrar_agente(app, key_loader or (lambda: ""))
 
     @app.get("/ping")
     def ping():
-        from almacen.sesiones import sesion_datos as _sesion
-
+        """Comprobacion de estado. Nunca debe caerse: el ESP32 la usa."""
         try:
-            with _sesion() as sesion:
+            with sesion_datos() as sesion:
                 total = RepositorioInteracciones(sesion).contar()
-        except Exception:  # noqa: BLE001
+        except Exception as error:  # noqa: BLE001
+            print(f"[datos] No se pudo contar el historial: {error}")
             total = None
-        return {
+        # El servidor anade sus datos de voz con app.config["PING_EXTRA"].
+        respuesta = {
             "estado": "ok",
             "robot": "YACHAYBOT",
             "almacen": "postgresql",
             "interacciones_guardadas": total,
         }
+        respuesta.update(app.config.get("PING_EXTRA", {}))
+        return respuesta
 
     return app

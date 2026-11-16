@@ -1,39 +1,41 @@
-"""Servidor puente mejorado de YACHAYBOT.
+"""Servidor puente de YACHAYBOT: el composition root del sistema.
 
 Flujo:
 1. /wake recibe una frase y solo confirma si contiene "Yachaybot".
 2. El ESP32 gira, emite un beep y luego envia la pregunta a /talk.
 3. /talk responde hora/fecha localmente y usa Groq para preguntas educativas.
 4. Piper genera la voz en espanol y la devuelve como PCM mono a 8 kHz.
-5. SQLite guarda la pregunta anonimizada, el tema y los tiempos tecnicos.
+5. PostgreSQL guarda la pregunta anonimizada, el tema y los tiempos tecnicos.
 6. /dashboard presenta estadisticas para apoyar la planificacion docente.
+
+Este modulo solo cablea. La logica de voz vive aqui porque depende de Piper y
+de Groq; la de datos vive en `almacen/`; la del panel y el agente docente, en
+`web/`. Si este archivo crece, es una señal de que falta un modulo.
 
 La futura funcion de quechua queda preparada para incorporar unicamente
 respuestas revisadas por un hablante/docente de la variedad local.
 """
 
-import csv
-import io
 import hashlib
-import json
 import os
 import re
 import shutil
-import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import unicodedata
 import wave
-from datetime import datetime, timedelta
+from datetime import datetime
 
 import numpy as np
 import requests
-from flask import Flask, Response, jsonify, render_template, request, url_for
+from flask import Response, jsonify, request
 
 # Modulos del proyecto. El servidor es el composition root: solo cablea.
+from almacen.config import url_datos
+from almacen.repositorio import RepositorioInteracciones, registrar_interaccion
+from almacen.sesiones import sesion_datos
 from robot.cerebro import (
     buscar_respuesta_quechua_validada,
     clasificar_tema,
@@ -43,6 +45,7 @@ from robot.cerebro import (
     normalizar_texto,
     responder_localmente,
 )
+from web.panel import crear_panel
 
 
 # ----------------------------- Configuracion -----------------------------
@@ -107,9 +110,8 @@ CARPETA_DATOS = os.environ.get(
 )
 os.makedirs(CARPETA_DATOS, exist_ok=True)
 
-# La base SQLite contiene las preguntas anonimizadas y sus estadisticas.
-# El audio queda desactivado por defecto para no conservar voces de menores.
-RUTA_BASE_DATOS = os.path.join(CARPETA_DATOS, "yachaybot.db")
+# PostgreSQL es el almacen unico: la URL la resuelve `almacen/`.
+# SQLite solo queda como historico y respaldo, y ya no se escribe.
 GUARDAR_AUDIO = os.environ.get("YACHAYBOT_GUARDAR_AUDIO", "0").strip() == "1"
 CARPETA_AUDIO = os.path.join(CARPETA_DATOS, "audio")
 if GUARDAR_AUDIO:
@@ -137,7 +139,7 @@ WAKE_CACHE = {}
 WAKE_CACHE_LOCK = threading.Lock()
 WAKE_CACHE_TTL_S = 120
 
-app = Flask(__name__)
+app = crear_panel(leer_clave_groq)
 
 
 # ----------------------------- Texto y wake word -----------------------------
@@ -454,131 +456,14 @@ def anonimizar_texto(texto):
     return texto[:1000]
 
 
-def conectar_base_datos():
-    conexion = sqlite3.connect(RUTA_BASE_DATOS, timeout=15)
-    conexion.row_factory = sqlite3.Row
-    conexion.execute("PRAGMA busy_timeout = 15000")
-    conexion.execute("PRAGMA journal_mode = WAL")
-    return conexion
-
-
-def inicializar_base_datos():
-    with conectar_base_datos() as conexion:
-        conexion.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS interacciones (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                fecha TEXT NOT NULL,
-                duracion_audio_s REAL,
-                pregunta TEXT NOT NULL,
-                pregunta_normalizada TEXT NOT NULL,
-                respuesta TEXT,
-                origen_respuesta TEXT,
-                tema TEXT NOT NULL,
-                idioma TEXT NOT NULL,
-                estado TEXT NOT NULL,
-                ms_subida INTEGER,
-                ms_stt INTEGER,
-                ms_respuesta INTEGER,
-                ms_tts INTEGER,
-                ms_total INTEGER,
-                audio_guardado INTEGER NOT NULL DEFAULT 0,
-                archivo_audio TEXT,
-                detalle_error TEXT
-            );
-            CREATE INDEX IF NOT EXISTS idx_interacciones_fecha
-                ON interacciones(fecha);
-            CREATE INDEX IF NOT EXISTS idx_interacciones_tema
-                ON interacciones(tema);
-            CREATE INDEX IF NOT EXISTS idx_interacciones_estado
-                ON interacciones(estado);
-            CREATE TABLE IF NOT EXISTS metadatos (
-                clave TEXT PRIMARY KEY,
-                valor TEXT
-            );
-            """
-        )
-
-
-def insertar_interaccion(conexion, registro):
-    conexion.execute(
-        """
-        INSERT INTO interacciones (
-            fecha, duracion_audio_s, pregunta, pregunta_normalizada,
-            respuesta, origen_respuesta, tema, idioma, estado,
-            ms_subida, ms_stt, ms_respuesta, ms_tts, ms_total,
-            audio_guardado, archivo_audio, detalle_error
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            registro["fecha"], registro.get("duracion_audio_s"),
-            registro["pregunta"], registro["pregunta_normalizada"],
-            registro.get("respuesta"), registro.get("origen_respuesta"),
-            registro["tema"], registro["idioma"], registro["estado"],
-            registro.get("ms_subida"), registro.get("ms_stt"),
-            registro.get("ms_respuesta"), registro.get("ms_tts"),
-            registro.get("ms_total"), int(registro.get("audio_guardado", False)),
-            registro.get("archivo_audio"), registro.get("detalle_error"),
-        ),
-    )
-
-
-def migrar_jsonl_anterior():
-    """Importa una sola vez el conversaciones.jsonl creado por versiones previas."""
-    ruta = os.path.join(CARPETA_DATOS, "conversaciones.jsonl")
-    if not os.path.exists(ruta):
-        return 0
-
-    with conectar_base_datos() as conexion:
-        hecho = conexion.execute(
-            "SELECT valor FROM metadatos WHERE clave = 'jsonl_migrado'"
-        ).fetchone()
-        if hecho:
-            return 0
-
-        importados = 0
-        with open(ruta, "r", encoding="utf-8") as archivo:
-            for linea in archivo:
-                try:
-                    anterior = json.loads(linea)
-                    pregunta = anonimizar_texto(anterior.get("transcripcion", ""))
-                    if not pregunta:
-                        pregunta = "(sin transcripcion)"
-                    respuesta = anonimizar_texto(anterior.get("respuesta", ""))
-                    registro = {
-                        "fecha": anterior.get("fecha") or datetime.now().isoformat(timespec="seconds"),
-                        "duracion_audio_s": anterior.get("duracion_audio_s"),
-                        "pregunta": pregunta,
-                        "pregunta_normalizada": normalizar_texto(pregunta),
-                        "respuesta": respuesta,
-                        "origen_respuesta": anterior.get("origen_respuesta", "version_anterior"),
-                        "tema": clasificar_tema(pregunta),
-                        "idioma": detectar_idioma(pregunta),
-                        "estado": "Respondida" if respuesta else "No comprendida",
-                        "ms_subida": anterior.get("ms_subida"),
-                        "ms_stt": anterior.get("ms_stt"),
-                        "ms_respuesta": anterior.get("ms_respuesta"),
-                        "ms_tts": anterior.get("ms_tts"),
-                        "ms_total": anterior.get("ms_total"),
-                        "audio_guardado": bool(anterior.get("archivo_audio")),
-                        "archivo_audio": anterior.get("archivo_audio"),
-                    }
-                    insertar_interaccion(conexion, registro)
-                    importados += 1
-                except (ValueError, TypeError, KeyError) as error:
-                    print(f"[datos] Registro JSONL omitido: {error}")
-
-        conexion.execute(
-            "INSERT OR REPLACE INTO metadatos(clave, valor) VALUES ('jsonl_migrado', ?)",
-            (datetime.now().isoformat(timespec="seconds"),),
-        )
-        return importados
-
-
 def guardar_interaccion(
     pcm, transcripcion, respuesta, origen, tiempos, estado="Respondida", detalle_error=None
 ):
-    """Registra la interaccion sin impedir que el robot responda si SQLite falla."""
+    """Registra la interaccion en PostgreSQL sin impedir que el robot responda.
+
+    El guardado nunca debe impedir la respuesta del robot: si la base no
+    esta disponible, se avisa por consola y el robot sigue hablando.
+    """
     try:
         pregunta = anonimizar_texto(transcripcion)
         if not pregunta:
@@ -611,130 +496,12 @@ def guardar_interaccion(
             "archivo_audio": nombre_wav,
             "detalle_error": anonimizar_texto(detalle_error),
         }
-        with conectar_base_datos() as conexion:
-            insertar_interaccion(conexion, registro)
+        identificador = registrar_interaccion(registro)
+        print(f"[datos] Interaccion registrada con ID {identificador}.")
+        return identificador
     except Exception as error:
         print(f"[datos] No se pudo guardar la interaccion: {error}")
-
-
-def preparar_filtros(dias, tema):
-    condiciones = []
-    parametros = []
-    if dias > 0:
-        desde = (datetime.now() - timedelta(days=dias)).isoformat(timespec="seconds")
-        condiciones.append("fecha >= ?")
-        parametros.append(desde)
-    if tema and tema != "Todos":
-        condiciones.append("tema = ?")
-        parametros.append(tema)
-    clausula = " WHERE " + " AND ".join(condiciones) if condiciones else ""
-    return clausula, parametros
-
-
-def leer_filtros_peticion():
-    try:
-        dias = int(request.args.get("dias", "30"))
-    except ValueError:
-        dias = 30
-    if dias not in (0, 7, 30, 90, 365):
-        dias = 30
-    return dias, request.args.get("tema", "Todos").strip() or "Todos"
-
-
-def obtener_estadisticas(dias=30, tema="Todos"):
-    clausula, parametros = preparar_filtros(dias, tema)
-    with conectar_base_datos() as conexion:
-        resumen = conexion.execute(
-            f"""
-            SELECT
-                COUNT(*) AS total,
-                SUM(CASE WHEN estado = 'Respondida' THEN 1 ELSE 0 END) AS respondidas,
-                SUM(CASE WHEN estado != 'Respondida' THEN 1 ELSE 0 END) AS incidencias,
-                AVG(CASE WHEN ms_total > 0 THEN ms_total END) AS promedio_ms
-            FROM interacciones{clausula}
-            """,
-            parametros,
-        ).fetchone()
-
-        por_tema = conexion.execute(
-            f"""
-            SELECT tema, COUNT(*) AS cantidad
-            FROM interacciones{clausula}
-            GROUP BY tema ORDER BY cantidad DESC, tema
-            """,
-            parametros,
-        ).fetchall()
-
-        frecuentes = conexion.execute(
-            f"""
-            SELECT MIN(pregunta) AS pregunta, tema, COUNT(*) AS cantidad
-            FROM interacciones{clausula}
-            {"AND" if clausula else "WHERE"} pregunta_normalizada != 'sin transcripcion'
-            GROUP BY pregunta_normalizada, tema
-            ORDER BY cantidad DESC, MAX(fecha) DESC LIMIT 10
-            """,
-            parametros,
-        ).fetchall()
-
-        recientes = conexion.execute(
-            f"""
-            SELECT fecha, pregunta, respuesta, tema, idioma, estado, ms_total
-            FROM interacciones{clausula}
-            ORDER BY fecha DESC, id DESC LIMIT 100
-            """,
-            parametros,
-        ).fetchall()
-
-        por_dia = conexion.execute(
-            f"""
-            SELECT substr(fecha, 1, 10) AS dia, COUNT(*) AS cantidad
-            FROM interacciones{clausula}
-            GROUP BY substr(fecha, 1, 10)
-            ORDER BY dia DESC LIMIT 14
-            """,
-            parametros,
-        ).fetchall()
-
-        temas_disponibles = [
-            fila["tema"] for fila in conexion.execute(
-                "SELECT DISTINCT tema FROM interacciones ORDER BY tema"
-            ).fetchall()
-        ]
-
-    total = int(resumen["total"] or 0)
-    respondidas = int(resumen["respondidas"] or 0)
-    incidencias = int(resumen["incidencias"] or 0)
-    max_tema = max((fila["cantidad"] for fila in por_tema), default=1)
-    max_dia = max((fila["cantidad"] for fila in por_dia), default=1)
-
-    return {
-        "total": total,
-        "respondidas": respondidas,
-        "incidencias": incidencias,
-        "porcentaje_exito": round(respondidas * 100 / total, 1) if total else 0,
-        "promedio_s": round((resumen["promedio_ms"] or 0) / 1000, 2),
-        "por_tema": [
-            {
-                "tema": fila["tema"],
-                "cantidad": fila["cantidad"],
-                "porcentaje": round(fila["cantidad"] * 100 / total, 1) if total else 0,
-                "ancho": round(fila["cantidad"] * 100 / max_tema, 1),
-            }
-            for fila in por_tema
-        ],
-        "frecuentes": [dict(fila) for fila in frecuentes],
-        "recientes": [dict(fila) for fila in recientes],
-        "por_dia": [
-            {"dia": fila["dia"], "cantidad": fila["cantidad"],
-             "ancho": round(fila["cantidad"] * 100 / max_dia, 1)}
-            for fila in reversed(por_dia)
-        ],
-        "temas_disponibles": temas_disponibles,
-    }
-
-
-inicializar_base_datos()
-REGISTROS_MIGRADOS = migrar_jsonl_anterior()
+        return None
 
 
 def peticion_autorizada():
@@ -849,106 +616,18 @@ def talk():
         return Response(b"", mimetype="application/octet-stream")
 
 
-@app.route("/ping", methods=["GET"])
-def ping():
-    with conectar_base_datos() as conexion:
-        total_registros = conexion.execute(
-            "SELECT COUNT(*) FROM interacciones"
-        ).fetchone()[0]
-    return {
-        "estado": "ok",
-        "robot": "YACHAYBOT",
-        "wake_word": "Yachaybot",
-        "idioma": IDIOMA_STT,
-        "modelos_llm": MODELOS_LLM,
-        "groq_key": bool(GROQ_API_KEY),
-        "voz": NOMBRE_VOZ,
-        "voz_piper": os.path.exists(VOZ_PIPER),
-        "analitica": True,
-        "interacciones_guardadas": total_registros,
-        "guardar_audio": GUARDAR_AUDIO,
-        "hora_laptop": datetime.now().isoformat(timespec="seconds"),
-    }
-
-
-@app.route("/dashboard", methods=["GET"])
-def dashboard():
-    dias, tema = leer_filtros_peticion()
-    estadisticas = obtener_estadisticas(dias, tema)
-    opciones_dias = (
-        (7, "Ultimos 7 dias"),
-        (30, "Ultimos 30 dias"),
-        (90, "Ultimos 90 dias"),
-        (365, "Ultimo ano"),
-        (0, "Todo el historial"),
-    )
-    return render_template(
-        "dashboard.html",
-        datos=estadisticas,
-        dias=dias,
-        tema_seleccionado=tema,
-        opciones_dias=opciones_dias,
-        guardar_audio=GUARDAR_AUDIO,
-        exportar_url=url_for("exportar_csv", dias=dias, tema=tema),
-    )
-
-
-@app.route("/api/estadisticas", methods=["GET"])
-def api_estadisticas():
-    dias, tema = leer_filtros_peticion()
-    datos = obtener_estadisticas(dias, tema)
-    return jsonify(
-        {
-            "filtros": {"dias": dias, "tema": tema},
-            "total": datos["total"],
-            "respondidas": datos["respondidas"],
-            "incidencias": datos["incidencias"],
-            "porcentaje_exito": datos["porcentaje_exito"],
-            "promedio_s": datos["promedio_s"],
-            "por_tema": datos["por_tema"],
-            "preguntas_frecuentes": datos["frecuentes"],
-            "por_dia": datos["por_dia"],
-        }
-    )
-
-
-@app.route("/exportar.csv", methods=["GET"])
-def exportar_csv():
-    dias, tema = leer_filtros_peticion()
-    clausula, parametros = preparar_filtros(dias, tema)
-    with conectar_base_datos() as conexion:
-        filas = conexion.execute(
-            f"""
-            SELECT fecha, pregunta, tema, idioma, respuesta, estado,
-                   origen_respuesta, ms_stt, ms_respuesta, ms_tts, ms_total
-            FROM interacciones{clausula}
-            ORDER BY fecha DESC, id DESC
-            """,
-            parametros,
-        ).fetchall()
-
-    salida = io.StringIO(newline="")
-    escritor = csv.writer(salida, delimiter=";")
-    escritor.writerow(
-        (
-            "Fecha", "Pregunta anónima", "Tema", "Idioma", "Respuesta",
-            "Estado", "Origen", "STT ms", "Respuesta ms", "TTS ms", "Total ms",
-        )
-    )
-    for fila in filas:
-        escritor.writerow(tuple(fila))
-
-    contenido = "\ufeff" + salida.getvalue()
-    nombre = f"yachaybot_interacciones_{datetime.now():%Y%m%d_%H%M}.csv"
-    return Response(
-        contenido,
-        mimetype="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
-    )
-
-
-from agente_docente import registrar_agente
-registrar_agente(app, lambda: RUTA_BASE_DATOS, leer_clave_groq)
+# El servidor aporta a /ping los datos de voz que solo el conoce.
+app.config["PING_EXTRA"] = {
+    "wake_word": "Yachaybot",
+    "idioma": IDIOMA_STT,
+    "modelos_llm": MODELOS_LLM,
+    "groq_key": bool(GROQ_API_KEY),
+    "voz": NOMBRE_VOZ,
+    "voz_piper": os.path.exists(VOZ_PIPER),
+    "analitica": True,
+    "guardar_audio": GUARDAR_AUDIO,
+    "hora_laptop": datetime.now().isoformat(timespec="seconds"),
+}
 
 
 if __name__ == "__main__":
@@ -968,12 +647,11 @@ if __name__ == "__main__":
         print(f"[!] No se pudo precargar Piper: {error}")
     print(f"Servidor: http://0.0.0.0:{PUERTO}")
     print(f"Dashboard: http://127.0.0.1:{PUERTO}/dashboard")
+    print(f"Agente docente: http://127.0.0.1:{PUERTO}/agente")
     print(f"Modelos de texto: {', '.join(MODELOS_LLM)}")
     print("Wake word: POST /wake | Preguntas: POST /talk | Prueba: GET /ping")
-    print(f"Base de datos: {RUTA_BASE_DATOS}")
+    print(f"Base de datos: {url_datos()}")
     print(f"Guardar audio: {'SI' if GUARDAR_AUDIO else 'NO (recomendado)'}")
-    if REGISTROS_MIGRADOS:
-        print(f"Registros anteriores importados: {REGISTROS_MIGRADOS}")
     print("La hora de Windows debe estar configurada para Peru.")
     print("=" * 64)
     app.run(host="0.0.0.0", port=PUERTO, threaded=True)

@@ -13,6 +13,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import Integer, cast, func, select
 
 from almacen.esquema import Interaccion, Metadato
+from almacen.sesiones import sesion_datos
 
 
 def _a_fecha(valor):
@@ -341,3 +342,19 @@ class RepositorioInteracciones:
         if inicio is None or final is None:
             raise ValueError("El periodo requiere ambas fechas.")
         return inicio, final
+
+
+def registrar_interaccion(registro: dict) -> int:
+    """Guarda una interaccion del robot y devuelve su identificador.
+
+    Es la via de escritura del sistema: el robot no abre conexiones ni
+    escribe SQL, solo entrega el registro con significado.
+
+    Abre su propia sesion y confirma la transaccion, de modo que el
+    llamante no tenga que ceremonias. Si la base falla, la excepcion sube:
+    el robot decide si puede seguir respondiendo sin registrar.
+    """
+    with sesion_datos() as sesion:
+        interaccion = RepositorioInteracciones(sesion).registrar(registro)
+        sesion.flush()
+        return interaccion.id
