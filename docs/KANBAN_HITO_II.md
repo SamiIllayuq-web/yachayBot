@@ -14,15 +14,18 @@
 - [x] T2 · Esquema PostgreSQL con Alembic + `almacen/` como único punto de acceso — `fdb19d1`
 
 ## Fase 2 — Rebanadas verticales (paralelo tras T2)
-- [ ] T3 · Rebanada "leer historial": `almacen/` expone conteos; `/api/estadisticas` y `/dashboard`
+- [x] T3 · Rebanada "leer historial": `almacen/` expone conteos; `/api/estadisticas` y `/dashboard`
       leen de Postgres; el agente consume `almacen/` en solo lectura. Test end-to-end del esquema al panel.
-      **Estado: en curso.** `web/panel.py`, `web/agente.py`, `almacen/sesiones.py` y `test_web.py`
-      están escritos y commiteados (`57d632c`). 9 de 10 pruebas pasan. Falta corregir el nombre de
-      los endpoints del panel: el blueprint antepone el prefijo `panel.` y
-      `templates/dashboard.html:132` usa `url_for('dashboard')` sin prefijo → `BuildError`.
-      Fix: registrar las rutas directamente sobre `app`, sin blueprint.
-- [ ] T4 · Rebanada "registrar interacción": `/talk` persiste en Postgres vía `almacen/`; el `id` queda
-      expuesto en "recientes" y en el CSV. Test del ciclo escribir→leer (bloqueado por T3)
+      **COMPLETADA** — `1e535c1`. Las rutas del panel se registran sobre `app`, sin blueprint:
+      Flask 3.1 anteponía `panel.` a los endpoints y el template (que usa `url_for('dashboard')`)
+      reventaba con `BuildError`. `test_web.py` 11/11. Test de regresión `test_01b` fija los
+      nombres de endpoint.
+- [x] T4 · Rebanada "registrar interacción": `/talk` persiste en Postgres vía `almacen/`; el `id` queda
+      expuesto en "recientes" y en el CSV. Test del ciclo escribir→leer — `db3507c`.
+      `almacen/repositorio.py` expone `registrar_interaccion()`; `server.py` deja de hablar SQL y
+      queda como composition root (`app = crear_panel(clave)`); `/ping` unificado en `web/panel.py`.
+      `test_ciclo.py` (9 casos) cubre: persistencia, clasificación, id en recientes y CSV, cita del
+      agente, y que el robot siga respondiendo si la base cae.
 - [x] T5 · Rebanada "migrar 51 registros": script SQLite→Postgres idempotente + verificación de conteos — `fdb19d1`
 - [x] T6 · Rebanada "fix EX05": test rojo con `restaurante`→espera `Otros`; comparación por palabra
       completa. Sin cambio de comportamiento para los demás casos — `582936d`
@@ -39,10 +42,23 @@
 - T4 y T5 son paralelizables entre sí; T6 también es independiente de T3/T4.
 - T6 no depende de Postgres a propósito: es un fix puro del clasificador.
 
+## Notas del 2026-11-16
+
+- El **ESP32-S ya está armado y funcionando**, con su propia carpeta y sus pines.
+  No se toca en el Hito II. Esta carpeta es la capa de administración de la
+  información. La conexión con el robot físico se resuelve **después**.
+- Restricción que se deriva: el **contrato HTTP con el ESP32 no cambia**
+  (`/wake` → `"0"/"1"/"2"`, `/talk` → PCM mono 8 kHz, puerto 8000,
+  `X-Yachay-Token`). El refactor interno sí puede.
+
 ## Verificaciones ya ejecutadas (no repetirlas sin motivo)
 
 - Migración de los 51 registros: idempotente, conteos origen vs destino coinciden.
 - Agregados en PostgreSQL = valores del informe: total 51, respondidas 51, incidencias 0,
   100 %, promedio 6,09 s, 41 del 18 y 10 del 20 de agosto de 2026.
 - EX05: "restaurante" → Otros; "resta" → Matemática; "robot" → Tecnología.
-- Suite: 83 de 84 pruebas verdes (la que falla es el render del dashboard, por el bloqueo de T3).
+- Suite: **94/94 verdes** (`test_robot test_almacen test_agente test_integracion test_web test_ciclo`).
+- `datos/yachaybot.db` (evidencia del informe) con SHA `54fbc3d4...`, intacto tras la suite.
+  Se abre en solo lectura; nunca escribir en ella.
+- SHA del `server.py` que cita el informe (`f61e63c8...`) = el del **ZIP original**,
+  no el del tag `v1.0-sqlite` (`4aa5a41f...`); difieren en 4 líneas.

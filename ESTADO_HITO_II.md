@@ -8,7 +8,7 @@
 **Ruta:** `/home/saminillayuq/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/yachaybot_ia`
 **Curso:** Inteligencia Artificial — UNH, VIII ciclo, Sección B, 2026-II
 **Metodología:** Matt Pocock (grill → PRD → Kanban → AFK → QA). Ver `matt/matt.txt`
-**Última actualización:** 2026-11-15 (sesión de migración a PostgreSQL)
+**Última actualización:** 2026-11-16 (sesión T3 + T4)
 
 > **Para retomar el trabajo:** leer este archivo completo, luego
 > `git log --oneline` y `git status`. Todo el avance está commiteado.
@@ -22,8 +22,25 @@
 ## 1. Estado en una frase
 
 La v1 está congelada en git; PostgreSQL es el almacén único con Alembic y los 51
-registros ya migrados; el clasificador EX05 está corregido con tests; **falta
-desbloquear el blueprint del panel** para cerrar la rebanada T3.
+registros ya migrados; el clasificador EX05 está corregido con tests; **T3
+(panel + agente sobre PG) y T4 (`/talk` escribiendo en PG) están cerrados**;
+falta T7 (scripts de Windows) para poder actualizar el informe.
+
+---
+
+## 1b. Contexto del robot físico (decidido por Giordan, 2026-11-16)
+
+- El **ESP32-S ya está armado y funcionando**, con su propia carpeta, sus
+  pines y su propia lógica. **No se toca nada de ahí** en el Hito II.
+- Esta carpeta (`yachaybot_ia`) es **la capa de administración de la
+  información**: qué se registra, cómo se consulta y qué uso docente se le
+  da (panel + agente + PostgreSQL).
+- **La conexión con el robot físico se resuelve después**, cuando esta parte
+  funcione. No antes.
+- Consecuencia práctica: el **contrato HTTP con el ESP32 no puede cambiar**
+  en el Hito II. `/wake` devuelve `"0"/"1"/"2"`, `/talk` devuelve PCM mono a
+  8 kHz, el ESP32 reenvía el mismo PCM, puerto 8000, cabecera opcional
+  `X-Yachay-Token`. El refactor interno es libre; el borde con el robot es fijo.
 
 ---
 
@@ -34,38 +51,38 @@ desbloquear el blueprint del panel** para cerrar la rebanada T3.
 | T0 Congelar v1 | ✅ | `24cde9f` | Commit inicial + tag `v1.0-sqlite` |
 | T1/T2 Estructura + esquema PG | ✅ | `fdb19d1` | Paquetes `almacen/ voz/ robot/ web/`, Alembic, migración de datos |
 | T6 Fix EX05 | ✅ | `100428d` | `robot/cerebro.py`, comparación por palabra completa |
-| T3 Panel + agente sobre PG | 🔴 **EN CURSO** | — | `web/panel.py`, `web/agente.py`, `test_web.py` escritos; falta el fix del blueprint |
-| T4 Escribir interacción + `id` en recientes/CSV | ⬜ | — | `/talk` persiste en PG |
-| T5 Migrar 51 registros | ✅ (hecho en T2) | `fdb19d1` | `scripts/migrar_sqlite_a_postgres.py` |
-| T7 Scripts Windows + README + requirements | ⬜ | — | `.bat` actualizados |
+| T3 Panel + agente sobre PG | ✅ | `1e535c1` | Rutas del panel sobre `app` (sin blueprint); 11/11 en `test_web.py` |
+| T4 `/talk` escribe en PG | ✅ | `db3507c` | `registrar_interaccion()` en el almacén; `server.py` = composition root; `test_ciclo.py` (9 casos) |
+| T7 Scripts Windows + README + requirements | ⬜ | — | `.bat` actualizados, `requirements.txt` con sqlalchemy/alembic/psycopg |
 | T8 Actualizar `YACHAYBOT_IA.docx` | ⬜ | — | Cap. 9, 15, 16 + evidencias + arquitectura v2 |
 | T9 Remoto GitHub + tag `v2.0-postgres` | 🟡 | `c9096c0` | Remoto configurado, rama `main` + tag `v1.0-sqlite` subidos. Falta el tag `v2.0-postgres` |
+| T5 Migrar 51 registros | ✅ (hecho en T2) | `fdb19d1` | `scripts/migrar_sqlite_a_postgres.py` |
 
 ---
 
-## 3. El bloqueo actual (leer primero)
+## 3. Estado técnico actual (sin bloqueos)
 
-**Síntoma:** `BuildError: Could not build url for endpoint 'dashboard'. Did you mean 'panel.dashboard'?`
+**No hay bloqueo.** T3 y T4 están cerrados y commiteados.
 
-**Causa:** `web/panel.py` registra las rutas en un `Blueprint("panel", ...)`,
-Flask 3.1 antepone el prefijo `panel.` a los endpoints. Pero
-`templates/dashboard.html:132` usa `{{ url_for('dashboard') }}` (sin prefijo).
+Lo que se resolvió en la sesión del 2026-11-16:
 
-**Fix elegido (aplicar en la próxima sesión):** registrar las rutas del panel
-**directamente sobre `app`** en lugar de usar un Blueprint, con
-`@app.get("/dashboard")` etc. Así los endpoints se llaman `dashboard`,
-`api_estadisticas` y `exportar_csv`, igual que en la v1, y **el template no se
-toca**. (El intento con `Blueprint(..., name=None)` no funciona: Flask exige un
-nombre no vacío para el blueprint.)
+| Qué | Por qué rompía | Cómo se corrigió |
+|-----|----------------|-------------------|
+| `BuildError: Could not build url for endpoint 'dashboard'` | El `Blueprint("panel", ...)` de Flask 3.1 antepone `panel.` a los endpoints; el template usa `url_for('dashboard')` | Rutas registradas sobre `app` con `@app.get`, como la v1. `test_01b` fija los nombres de endpoint |
+| `/talk` no llegaba al panel | `server.py` escribía en SQLite con su propio SQL mientras el panel leía de PostgreSQL | `almacen/repositorio.py` expone `registrar_interaccion()`; `server.py` dejó de hablar SQL |
+| Dos rutas `/ping` en dos módulos | El servidor y el panel definían la suya | `/ping` vive en `web/panel.py`; el servidor aporta datos con `app.config["PING_EXTRA"]` |
+| `NameError: IDIAMA_STT` al importar `server.py` | bytecode antiguo en `__pycache__` | `find . -name __pycache__ -not -path './.venv/*' -exec rm -rf {} +` y volver a importar |
 
-**Alternativa válida si el fix directo da problemas:** cambiar el template a
-`url_for('panel.dashboard')` — pero obliga a tocar el template y el informe
-menciona la v1 con esos nombres de endpoint, así que se prefiere no hacerlo.
+**Lección operativa:** si un `NameError` no cuadra con el código en disco,
+mira el `__pycache__` antes que el archivo. Borra los `.pyc` del proyecto
+(nunca los de `.venv/`).
 
-**Estado de los tests tras el bloqueo:** 9 de 10 pruebas de `test_web.py` pasan;
-falla solo `test_01_panel_responde_200` (la que renderiza el dashboard). Las
-pruebas del agente (`test_07` a `test_10`) **ya pasan**: el agente lee de
-PostgreSQL correctamente.
+**Lección de datos:** `datos/yachaybot.db` es **evidencia del informe** (su
+SHA-256 está citado). Ninguna prueba debe abrirla en escritura: el script de
+migración ya usa `file:...?mode=ro`, y `test_integracion.py` la abre en solo
+lectura. Durante el desarrollo se escribieron 12 filas de prueba ahí; se
+restauró desde `cursoIA/Semana_04/yachaybot_ia.zip` y el SHA volvió a ser
+`54fbc3d4...`. **Verificar el SHA antes de commitear.**
 
 ---
 
@@ -123,14 +140,19 @@ cd /home/saminillayuq/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/yachaybot_ia
 
 ## 7. Estado de las pruebas
 
+```bash
+.venv/bin/python -m unittest test_robot test_almacen test_agente test_integracion test_web test_ciclo
+```
+
 | Suite | Casos | Estado |
 |-------|-------|--------|
-| `test_almacen.py` (nuevo) | 20 | ✅ verdes |
-| `test_robot.py` (nuevo) | 22 | ✅ verdes |
-| `test_agente.py` (v1) | 27 | ✅ verdes |
-| `test_integracion.py` (v1) | 5 | ✅ verdes |
-| `test_web.py` (nuevo) | 10 | 🔴 9 verdes, 1 por el bloqueo del blueprint |
-| **Total** | **84** | **83 verdes** |
+| `test_almacen.py` | 20 | ✅ verdes |
+| `test_robot.py` | 22 | ✅ verdes |
+| `test_agente.py` (v1, agente sobre SQLite) | 27 | ✅ verdes |
+| `test_integracion.py` (ahora migra a PG de verdad) | 5 | ✅ verdes |
+| `test_web.py` | 11 | ✅ verdes |
+| `test_ciclo.py` (nuevo, T4) | 9 | ✅ verdes |
+| **Total** | **94** | **94 verdes** |
 
 ---
 
@@ -165,18 +187,33 @@ capítulo 11 y el 16:
 
 ## 10. Próximos pasos, en orden
 
-1. **Desbloquear T3**: registrar las rutas del panel sobre `app` (sin blueprint).
-   Correr `test_web.py` hasta 10/10.
-2. **Conectar el servidor**: `server.py` usa `web/panel.py` + `web/robot.py`;
-   `/talk` escribe en PostgreSQL vía `almacen/`. Verificar con el test de
-   integración adaptado.
-3. **T4**: `id` en "recientes" y en el CSV (ya hecho en `web/panel.py`;
-   confirmar que el template lo muestre).
-4. **T7**: `.bat` de Windows (Postgres local), `requirements.txt` con
-   sqlalchemy/alembic/psycopg, README actualizado.
-5. **T8**: reescribir `YACHAYBOT_IA.docx` (cap. 9, 15, 16, evidencias,
-   arquitectura v2) — hay skill `word-desde-markdown`.
-6. **T9**: instalar `gh`, crear el remoto, tag `v2.0-postgres`.
+1. **T7 — entrega en Windows**: `.bat` actualizados (Postgres local), 
+   `requirements.txt` con `sqlalchemy`/`alembic`/`psycopg[binary]`, README
+   actualizado. Bloqueado por: nada (T4 ya está cerrado).
+2. **T8 — reescribir `YACHAYBOT_IA.docx`**: cap. 9 (arquitectura v2), 15, 16,
+   evidencias y los números nuevos (94 pruebas). Hay skill
+   `word-desde-markdown`. **Atención al SHA:** el informe cita
+   `f61e63c8...`, que es el `server.py` **del ZIP original**
+   (`cursoIA/Semana_04/yachaybot_ia.zip`), no el del tag `v1.0-sqlite`
+   (`4aa5a41f...`); difieren en 4 líneas (el ZIP no importa
+   `agente_docente`). Decidir y dejar constancia de cuál se cita.
+3. **T9 — tag `v2.0-postgres`**: `gh` no está instalado; se puede usar
+   `git tag` + `git push` si el remoto sigue accesible.
+4. **Conexión con el robot físico** (fuera del Hito II, por decisión de
+   Giordan): primero debe funcionar todo lo de arriba.
+
+---
+
+## 10b. Comandos verificados en esta sesión
+
+```bash
+cd /home/saminillayuq/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/yachaybot_ia
+.venv/bin/python -m unittest test_robot test_almacen test_agente test_integracion test_web test_ciclo
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m scripts.migrar_sqlite_a_postgres
+psql -h 127.0.0.1 -U postgres -d yachaybot -c "select count(*) from interacciones;"
+sha256sum datos/yachaybot.db   # debe ser 54fbc3d4... (evidencia del informe)
+```
 
 ---
 
@@ -184,12 +221,15 @@ capítulo 11 y el 16:
 
 | Ruta | Qué es |
 |------|--------|
-| `almacen/` | Frontera de datos: `config.py`, `esquema.py`, `repositorio.py`, `sesiones.py` |
+| `almacen/` | Frontera de datos: `config.py`, `esquema.py`, `repositorio.py` (incluye `registrar_interaccion()`), `sesiones.py` |
 | `robot/cerebro.py` | Wake word, clasificación temática, idioma, respuestas locales |
 | `voz/` | Pendiente de poblar (STT/TTS siguen en `server.py`) |
-| `web/panel.py` | Panel docente: dashboard, API, CSV ← **bloqueado aquí** |
+| `web/panel.py` | Panel docente: dashboard, API, CSV, `/ping`; crea la app Flask |
 | `web/agente.py` | Agente docente migrado a PostgreSQL (funciona) |
+| `server.py` | **Composition root**: cablea voz + panel + agente. No habla SQL |
 | `scripts/migrar_sqlite_a_postgres.py` | Migración idempotente con verificación |
 | `alembic/` + `alembic.ini` | Versionado del esquema |
+| `test_ciclo.py` | Ciclo escribir→leer: `/talk` → PG → panel → agente (T4) |
+| `datos/yachaybot.db` | **Evidencia del informe.** Solo lectura. SHA `54fbc3d4...` |
 | `.hermes/plans/` | PRD + Kanban (transitorios, se borran al cerrar el hito) |
 | `matt/matt.txt` | Transcripción del taller de Matt Pocock |
