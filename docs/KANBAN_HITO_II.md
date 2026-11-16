@@ -31,7 +31,12 @@
       completa. Sin cambio de comportamiento para los demás casos — `582936d`
 
 ## Fase 3 — Cierre
-- [ ] T7 · Scripts Windows actualizados (.bat) + README + `requirements.txt` (bloqueado por T4)
+- [x] T7 · Scripts Windows actualizados (.bat) + README + `requirements.txt` — `9c411df`.
+      Añadidos `scripts/preparar_base.py` (crea la base, aplica Alembic, migra el histórico,
+      verifica que la tabla exista) y `1b_PREPARAR_BASE.bat` como paso nuevo entre la
+      instalación y el arranque. `scripts/escribir_bat.py` deja los `.bat` en CRLF + ASCII.
+      `requirements.txt` v2 con `sqlalchemy`/`alembic`/`psycopg[binary]`. `README.md` nuevo.
+      Verificado creando una base desde cero, con `/ping` en vivo y los 8 `.bat` con `file`.
 - [ ] T8 · Actualizar `YACHAYBOT_IA.docx`: cap. 9, 15, 16, evidencias + arquitectura v2 (bloqueado por T7)
 - [x] T9a · Remoto GitHub configurado; rama `master` y tag `v1.0-sqlite` subidos
 - [ ] T9b · Tag `v2.0-postgres` al cerrar el hito (bloqueado por T8)
@@ -48,7 +53,10 @@
 - [ ] U3-S10 · Embeddings: representación vectorial + primeras pruebas de similitud (+ línea base TF-IDF)
 - [ ] U3-S11 · Búsqueda semántica: consultas de prueba, fragmentos recuperados, análisis de pertinencia
 - [ ] U3-S12 · Hito III: RAG funcional, arquitectura v3, comparación sin RAG vs con RAG
-- [ ] U3-REF · Arreglar `import io` ausente en `server.py` (NameError en runtime con audio real)
+- [x] U3-REF · Arreglar `import io` ausente en `server.py` (NameError en runtime con audio real)
+      — `9f7f478`. Test rojo primero: `test_audio.py` (2 casos) ejercita la ruta real de audio
+      sin dobles de prueba. Los 2 tests fallaban con `NameError` en `server.py:179` y
+      `server.py:382`. `pyflakes` confirma que `io` era el único nombre indefinido.
 
 ## Notas de secuencia
 
@@ -71,8 +79,20 @@
 - Agregados en PostgreSQL = valores del informe: total 51, respondidas 51, incidencias 0,
   100 %, promedio 6,09 s, 41 del 18 y 10 del 20 de agosto de 2026.
 - EX05: "restaurante" → Otros; "resta" → Matemática; "robot" → Tecnología.
-- Suite: **94/94 verdes** (`test_robot test_almacen test_agente test_integracion test_web test_ciclo`).
+- Suite: **96/96 verdes** (`test_robot test_almacen test_agente test_integracion test_web test_ciclo test_audio`).
 - `datos/yachaybot.db` (evidencia del informe) con SHA `54fbc3d4...`, intacto tras la suite.
   Se abre en solo lectura; nunca escribir en ella.
 - SHA del `server.py` que cita el informe (`f61e63c8...`) = el del **ZIP original**,
   no el del tag `v1.0-sqlite` (`4aa5a41f...`); difieren en 4 líneas.
+
+## Verificaciones de T7 (2026-11-16)
+
+- `scripts/preparar_base.py` creando la base desde cero: `CREATE DATABASE` + Alembic +
+  migración de 51 registros, verificado después con `psql \dt` (3 tablas) y conteo de 51.
+- Con PostgreSQL caído (puerto 5499): mensaje claro y código de error, no un OK en falso.
+- Servidor real: `/ping` → `{"almacen":"postgresql", ..., "interacciones_guardadas":51}`,
+  `/dashboard` → 200, `/api/estadisticas` → 200.
+- Los 8 `.bat`: `file` dice "DOS batch file, ASCII text, with CRLF line terminators";
+  sin caracteres no-ASCII en ninguno.
+
+## Notas del 2026-11-16 (tarde)

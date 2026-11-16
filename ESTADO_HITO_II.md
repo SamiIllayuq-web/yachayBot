@@ -24,8 +24,9 @@ planificación de Unidad III)
 
 La v1 está congelada en git; PostgreSQL es el almacén único con Alembic y los 51
 registros ya migrados; el clasificador EX05 está corregido con tests; **T3
-(panel + agente sobre PG) y T4 (`/talk` escribiendo en PG) están cerrados**;
-falta T7 (scripts de Windows) para poder actualizar el informe.
+(panel + agente sobre PG), T4 (`/talk` escribiendo en PG) y T7 (entrega en
+Windows) están cerrados**; el bug `import io` de `server.py` está arreglado con
+tests. Falta T8 (reescribir el informe) para poder cerrar el hito.
 
 ---
 
@@ -54,7 +55,7 @@ falta T7 (scripts de Windows) para poder actualizar el informe.
 | T6 Fix EX05 | ✅ | `100428d` | `robot/cerebro.py`, comparación por palabra completa |
 | T3 Panel + agente sobre PG | ✅ | `1e535c1` | Rutas del panel sobre `app` (sin blueprint); 11/11 en `test_web.py` |
 | T4 `/talk` escribe en PG | ✅ | `db3507c` | `registrar_interaccion()` en el almacén; `server.py` = composition root; `test_ciclo.py` (9 casos) |
-| T7 Scripts Windows + README + requirements | ⬜ | — | `.bat` actualizados, `requirements.txt` con sqlalchemy/alembic/psycopg |
+| T7 Scripts Windows + README + requirements | ✅ | `9c411df` | `scripts/preparar_base.py`, `1b_PREPARAR_BASE.bat`, `.bat` en CRLF/ASCII, `requirements.txt` v2, `README.md` |
 | T8 Actualizar `YACHAYBOT_IA.docx` | ⬜ | — | Cap. 9, 15, 16 + evidencias + arquitectura v2 |
 | T9 Remoto GitHub + tag `v2.0-postgres` | 🟡 | `c9096c0` | Remoto configurado, rama `main` + tag `v1.0-sqlite` subidos. Falta el tag `v2.0-postgres` |
 | T5 Migrar 51 registros | ✅ (hecho en T2) | `fdb19d1` | `scripts/migrar_sqlite_a_postgres.py` |
@@ -153,7 +154,8 @@ cd /home/saminillayuq/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/yachaybot_ia
 | `test_integracion.py` (ahora migra a PG de verdad) | 5 | ✅ verdes |
 | `test_web.py` | 11 | ✅ verdes |
 | `test_ciclo.py` (nuevo, T4) | 9 | ✅ verdes |
-| **Total** | **94** | **94 verdes** |
+| `test_audio.py` (nuevo, fix `import io`) | 2 | ✅ verdes |
+| **Total** | **96** | **96 verdes** |
 
 ---
 
@@ -234,13 +236,30 @@ una segunda herramienta `buscar_documentos` + corpus propio del dominio.
   `/talk` recupera del corpus antes de responder; toca `server.py` y pisa
   el Hito II.
 
-### Bug real detectado (no es limpieza)
+### Bug real detectado — ARREGLADO (2026-11-16, commit `9f7f478`)
 
-**`server.py:179` y `server.py:382` usan `io.BytesIO()` pero `server.py` NO
-tiene `import io`.** La v1 sí lo tenía (`git show v1.0-sqlite:server.py`
-línea 16). Es un **NameError en runtime** con audio real en `/talk`. Los
-tests no lo detectan porque mockean `transcribir` y `sintetizar`. Arreglar
-con test rojo primero. Verificado por grep, 2026-11-16.
+**`server.py:179` y `server.py:382` usaban `io.BytesIO()` pero `server.py` NO
+tenía `import io`.** La v1 sí lo tenía (`git show v1.0-sqlite:server.py`
+línea 16). Era un **NameError en runtime** con audio real en `/talk`. Los
+tests no lo detectaban porque mockeaban `transcribir` y `sintetizar`.
+
+**Arreglado con test rojo primero.** Se agregó `test_audio.py` (2 casos) que
+ejercita la ruta real de audio sin ningún doble de prueba: ambos tests
+fallaban con `NameError` (no con error de aserción) en las líneas exactas
+del bug. `pyflakes` confirma que `io` era el **único** nombre indefinido en
+todo el proyecto. Verificado: 96/96 verdes.
+
+**Lección:** al reescribir un módulo como composition root, comparar la
+lista de imports del monolito con la del módulo nuevo. `pyflakes` es la
+herramienta barata para eso: `python -m pyflakes server.py`.
+
+### Bug encontrado en T7 — ARREGLADO (commit `9c411df`)
+
+**`alembic/env.py` siempre sobrescribe la URL con `url_datos()`.** Pasar la
+URL destino solo por la configuración de Alembic aplicaba el esquema en la
+**base equivocada** y el script reportaba OK en falso. Ahora la base destino
+se fija por variable de entorno (`YACHAYBOT_DB_URL`) y `preparar_base.py`
+**verifica que la tabla `interacciones` exista** antes de dar el visto bueno.
 
 ### Preguntas abiertas para Giordan (pendientes de respuesta)
 
@@ -264,20 +283,29 @@ con test rojo primero. Verificado por grep, 2026-11-16.
 
 ## 10. Próximos pasos, en orden
 
-1. **T7 — entrega en Windows**: `.bat` actualizados (Postgres local), 
-   `requirements.txt` con `sqlalchemy`/`alembic`/`psycopg[binary]`, README
-   actualizado. Bloqueado por: nada (T4 ya está cerrado).
-2. **T8 — reescribir `YACHAYBOT_IA.docx`**: cap. 9 (arquitectura v2), 15, 16,
-   evidencias y los números nuevos (94 pruebas). Hay skill
+1. **T8 — reescribir `YACHAYBOT_IA.docx`**: cap. 9 (arquitectura v2), 15, 16,
+   evidencias y los números nuevos (**96 pruebas**, no 94). Hay skill
    `word-desde-markdown`. **Atención al SHA:** el informe cita
    `f61e63c8...`, que es el `server.py` **del ZIP original**
    (`cursoIA/Semana_04/yachaybot_ia.zip`), no el del tag `v1.0-sqlite`
    (`4aa5a41f...`); difieren en 4 líneas (el ZIP no importa
    `agente_docente`). Decidir y dejar constancia de cuál se cita.
-3. **T9 — tag `v2.0-postgres`**: `gh` no está instalado; se puede usar
+2. **T9 — tag `v2.0-postgres`**: `gh` no está instalado; se puede usar
    `git tag` + `git push` si el remoto sigue accesible.
+3. **Decisión de Unidad III** (semanas 9-12 del integrador): corpus (A MINEDU
+   / B historial / C `/talk` / D reescribir la capa web), Ollama sí/no, y
+   si se recupera la Semana 8 (`cursoIA/Semana_08/` está vacía).
 4. **Conexión con el robot físico** (fuera del Hito II, por decisión de
    Giordan): primero debe funcionar todo lo de arriba.
+
+### Pendientes menores, sin urgencia
+
+| Qué | Por qué | Prioridad |
+|---|---|---|
+| `server.py` → `server.py.old` | Decisión de T0 tomada, no ejecutada; el SHA `f61e63c8...` es del ZIP | P2 (T8) |
+| `agente_docente.py` (v1, SQLite) vs `web/agente.py` (v2, PG) | Dos implementaciones del agente; la v1 solo alimenta `test_agente.py` | P2 (T8) |
+| `voz/` vacío | La lógica de voz sigue en `server.py` (658 líneas) | P2 (T8) |
+| Base `yachaybot_demo_t7` en PostgreSQL | Residuo de la verificación de T7; se puede borrar con `DROP DATABASE` | P3 (limpieza) |
 
 ---
 
