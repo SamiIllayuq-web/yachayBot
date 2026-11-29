@@ -22,6 +22,7 @@ def normalizar_texto(texto: str) -> str:
 
 # ----------------------------- Wake word -----------------------------
 
+# Variantes que ya se aceptaban (coincidencia literal).
 VARIANTES_WAKE = (
     "yachaybot",
     "yachay bot",
@@ -30,28 +31,121 @@ VARIANTES_WAKE = (
     "yachay pod",
 )
 
+# Formas que Whisper produce cuando parte el nombre en dos o tres palabras.
+# "ya chai bot" -> "ya" + "chai" + "bot" -> "yachaibot".
+VARIANTES_WAKE_PARTIDAS = (
+    "yachay bot",
+    "yacha bot",
+    "ya chai bot",
+    "ya cha y bot",
+    "ya chay bot",
+    "ya chai b o t",
+)
+
+# El nombre tal como se pronuncia: "ya-cha-y-bot".
+#
+# Whisper no transcribe "Yachaybot" de forma estable en audio real con ruido
+# de sala. En el arranque del 16-11-2026 hubo 71 "frase ignorada" frente a 5
+# detecciones correctas, y el microfono SI oia voz (pico de amplitud de las
+# ignoradas: 1350 en mediana). El fallo estaba en este filtro.
+#
+# Por eso el nombre se acepta si la palabra cumple estas reglas:
+#   1. Empieza por "yacha" (el nucleo del nombre, el que mas sobrevive).
+#   2. Mide entre 5 y 11 letras (cubre "yacha", "yachay", "yachaybot").
+#   3. NO es una palabra corriente que empiece por "yacha".
+#
+# La regla 3 evita que "yacha" suelto (que en el log salia como parte de
+# "yacha de que") dispare el robot.
+_EXCEPCIONES_NOMBRE = frozenset({
+    "yachas",
+    "yachan",
+    "yachao",
+    "yachar",
+    "yache",
+    "yachi",
+    "yacho",
+    "yachu",
+    "yachanama",
+    "yachancho",
+})
+
+
+def _es_nombre_robot(palabra: str) -> bool:
+    """True si una palabra individual tiene la forma del nombre del robot."""
+    if not palabra.startswith("yacha"):
+        return False
+    if palabra in _EXCEPCIONES_NOMBRE:
+        return False
+    return 5 <= len(palabra) <= 11
+
+
+def _nombre_por_palabra(palabras: list[str], indice: int) -> int:
+    """Largo en caracteres del nombre a partir de la palabra `indice`.
+
+    Devuelve 0 si la palabra no es el nombre. Si la palabra siguiente tambien
+    es parte del nombre ("yacha bot"), las dos cuentan.
+    """
+    palabra = palabras[indice]
+    if not _es_nombre_robot(palabra):
+        return 0
+    largo = len(palabra)
+    if indice + 1 < len(palabras) and palabras[indice + 1] == "bot":
+        largo += 1 + len("bot")
+    return largo
+
 
 def contiene_wake_word(texto: str) -> bool:
     """Acepta variantes frecuentes de transcripcion del nombre Yachaybot."""
     limpio = normalizar_texto(texto)
     if len(limpio.split()) > 20:
         return False
-    return any(variante in limpio for variante in VARIANTES_WAKE)
+    if any(variante in limpio for variante in VARIANTES_WAKE):
+        return True
+    if any(variante in limpio for variante in VARIANTES_WAKE_PARTIDAS):
+        return True
+
+    # Fallback por palabra: cubre las formas que Whisper produce en audio con
+    # ruido ("yachaypot", "yachai", "yachaby").
+    palabras = limpio.split()
+    for indice, palabra in enumerate(palabras):
+        if not _es_nombre_robot(palabra):
+            continue
+        # "yacha bot": el nombre partido en dos palabras.
+        if indice + 1 < len(palabras) and palabras[indice + 1] == "bot":
+            return True
+        # Forma larga (6+ letras): "yachaypot", "yachaibot", "yachaby".
+        if len(palabra) >= 6:
+            return True
+    return False
 
 
 def extraer_pregunta_con_wake(texto: str) -> str:
     """Extrae lo dicho junto al nombre del robot, si existe una pregunta."""
     limpio = normalizar_texto(texto)
-    for variante in sorted(VARIANTES_WAKE, key=len, reverse=True):
+    for variante in sorted(VARIANTES_WAKE + VARIANTES_WAKE_PARTIDAS, key=len, reverse=True):
         posicion = limpio.find(variante)
         if posicion >= 0:
-            resto = (limpio[:posicion] + " " + limpio[posicion + len(variante):]).strip()
-            resto = re.sub(r"\s+", " ", resto)
-            # "hola", "oye" o "por favor" no constituyen por si solos una consulta.
-            palabras_vacias = {"hola", "oye", "por", "favor", "robot"}
-            utiles = [p for p in resto.split() if p not in palabras_vacias]
-            return resto if len(utiles) >= 2 else ""
+            return _resto_como_pregunta(limpio, posicion, len(variante))
+
+    # Fallback: busca la palabra que hace de nombre y quita esa parte.
+    palabras = limpio.split()
+    for indice in range(len(palabras)):
+        largo = _nombre_por_palabra(palabras, indice)
+        if largo == 0:
+            continue
+        posicion = limpio.find(palabras[indice])
+        return _resto_como_pregunta(limpio, posicion, largo)
     return ""
+
+
+def _resto_como_pregunta(limpio: str, posicion: int, largo: int) -> str:
+    """Quita el nombre del texto normalizado y devuelve lo que queda."""
+    resto = (limpio[:posicion] + " " + limpio[posicion + largo:]).strip()
+    resto = re.sub(r"\s+", " ", resto)
+    # "hola", "oye" o "por favor" no constituyen por si solos una consulta.
+    palabras_vacias = {"hola", "oye", "por", "favor", "robot"}
+    utiles = [p for p in resto.split() if p not in palabras_vacias]
+    return resto if len(utiles) >= 2 else ""
 
 
 # ----------------------------- Clasificacion tematica -----------------------------
