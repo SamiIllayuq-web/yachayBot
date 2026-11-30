@@ -6,7 +6,42 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-11-30 (2ª tanda)
+**Última actualización:** 2026-11-30 (3ª tanda)
+
+---
+
+## 0e. El robot no despertaba: DOS defectos (2026-11-30, 3ª tanda)
+
+**Síntoma:** el ESP32 decia `Wake: frase ignorada` y el log del monitor no
+daba ninguna pista del motivo real.
+
+| # | Qué | Mecanismo | Fix |
+|---|---|---|---|
+| 1 | `/wake` devolvía **500** | El stdout del servidor apuntaba a un pipe **sin lector** (lo dejó una sesión anterior). Cada `print()` lanzaba `BrokenPipeError`. El firmware, que solo mira el código HTTP, traducía cualquier "no es 200" como **"frase ignorada"**: **el log del monitor mentía** | `registrar_log()` escribe en `datos/servidor.log` y se traga el error. Un log roto no tumba una ruta |
+| 2 | El nombre nunca estaba en la transcripción | El ASR de MiniMax (`asr-1.0`) **no reconoce "Yachaybot"**: da `"Ya, che vot"` (medido **8/8** con el audio real del robot) e **ignora el `prompt`**. El filtro no puede aceptar un nombre que no oye | Wake word en **LOCAL** con `faster-whisper` (**5/5** al volumen real del robot, pico 3480); la **pregunta** sigue en **remoto**, que transcribe mucho mejor |
+
+**Verificado con output real:**
+- `/wake` con el audio al nivel del robot (pico 3480) → **"2"** en 3/3.
+- Ciclo completo: `/wake` → "2" → `/talk` → HTTP 200 con **75 KB** de audio.
+- Peticiones reales del ESP32 (`192.168.100.172`): `/wake 200` → `/talk 200`.
+- **Suite: 218/218 verdes.** Commit `05d3a77`.
+
+**Dos trampas que casi cuestan la demo:**
+
+1. **El prompt se repite como si fuera la frase del niño.** Con
+   `initial_prompt="El nombre del robot es Yachaybot..."`, Whisper devuelve
+   `"El nombre del robot es Yachaybot"` en **5 de 6** preguntas medidas, y
+   eso se guardaba como si fuera la pregunta del alumno. Por eso
+   `voz/asr_local.py` tiene **dos funciones**: `detectar_nombre()` (con
+   prompt, solo para despertar) y `transcribir()` (sin prompt, para la
+   pregunta).
+2. **faster-whisper normaliza el audio solo.** Dividir el PCM por 32768 lo
+   deja en silencio y el modelo devuelve alucinaciones (`"Aza que erni
+   se"`) en vez del nombre. Se pasa **float32 crudo**.
+
+> **Regla que sale de aquí:** cuando el firmware reporta "frase ignorada",
+> puede ser un **500** disfrazado. Antes de culpar al filtro del wake word,
+> comprobar el código HTTP real que devuelve el servidor.
 
 ---
 
