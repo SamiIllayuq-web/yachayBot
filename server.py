@@ -235,6 +235,57 @@ CARPETA_DATOS = os.environ.get(
 )
 os.makedirs(CARPETA_DATOS, exist_ok=True)
 
+# ----------------------------- Log del servidor -----------------------------
+#
+# El log NUNCA puede tumbar una ruta del robot.
+#
+# Lo que pasó en la demo del 30-11-2026: el stdout del proceso apuntaba a un
+# pipe SIN lector (lo dejo una sesion anterior al arrancar el servidor). Cada
+# `print()` de `/wake` lanzaba `BrokenPipeError`, la ruta devolvia 500 y el
+# firmware, que solo mira el codigo HTTP, lo traducía como "frase ignorada".
+# El log del monitor MENTIA sobre el motivo real.
+#
+# Por eso el servidor escribe en SU PROPIO archivo y, si algo falla al
+# escribir, se traga el error: perder el log puede doler, pero tumbar la
+# deteccion del nombre deja al robot mudo.
+RUTA_LOG = os.environ.get(
+    "YACHAYBOT_LOG_FILE", os.path.join(CARPETA_DATOS, "servidor.log")
+)
+SALIDA_LOG = None
+try:
+    SALIDA_LOG = open(RUTA_LOG, "a", encoding="utf-8", buffering=1)
+except OSError:
+    # Sin archivo, se cae al stdout del proceso: puede estar roto, y por eso
+    # `registrar_log` nunca deja escapar el error.
+    SALIDA_LOG = None
+
+
+def registrar_log(mensaje, *args):
+    """Escribe una linea de log sin poder tumbar la ruta que la escribio.
+
+    Sustituye a `print` en las rutas del robot (`/wake` y `/talk`). La
+    diferencia: si la salida esta rota, el mensaje se pierde y la ruta
+    sigue respondiendo.
+    """
+    texto = mensaje % args if args else str(mensaje)
+    try:
+        if SALIDA_LOG is not None:
+            SALIDA_LOG.write(texto + "\n")
+            return
+        print(texto)
+    except Exception:
+        # Un log roto no es un fallo del robot: se ignora y se sigue.
+        pass
+
+
+def _cerrar_log():
+    """Cierra el archivo de log (lo usa el apagado ordenado)."""
+    if SALIDA_LOG is not None:
+        try:
+            SALIDA_LOG.close()
+        except Exception:
+            pass
+
 # PostgreSQL es el almacen unico: la URL la resuelve `almacen/`.
 # SQLite solo queda como historico y respaldo, y ya no se escribe.
 GUARDAR_AUDIO = os.environ.get("YACHAYBOT_GUARDAR_AUDIO", "0").strip() == "1"
@@ -396,6 +447,62 @@ def transcribir(pcm_bytes, modo_wake=False):
     )
     respuesta.raise_for_status()
     return respuesta.json().get("text", "").strip()
+
+
+def transcribir_local(pcm_bytes):
+    """Transcribe en LOCAL con faster-whisper (para RECONOCER el nombre).
+
+    El ASR remoto de MiniMax NO transcribe "Yachaybot": la frase sale como
+    "Ya, che vot" (medido 8/8 con el audio real del robot) e ignora el
+    parametro `prompt`. El Whisper local si usa el prompt y escribe el
+    nombre bien (medido 5/5 al volumen real del robot).
+
+    Por eso el wake word se resuelve en local y la pregunta en remoto: el
+    remoto transcribe las preguntas mucho mejor, pero no oye el nombre.
+
+    Aqui el prompt puede aparecer en el texto (Whisper lo repite). Da igual:
+    lo que decide es el filtro del wake word, que busca el nombre dentro.
+
+    Si faster-whisper no esta instalado, se avisa y se devuelve texto
+    vacio: quien decide es `/wake`, que cae al motor remoto.
+    """
+    from voz import asr_local
+
+    if not asr_local.disponible():
+        registrar_log("[wake] Sin faster-whisper: el nombre se busca en el STT remoto.")
+        return ""
+
+    try:
+        return asr_local.detectar_nombre(pcm_bytes, SAMPLE_RATE_ENTRADA)
+    except Exception as error:
+        registrar_log(f"[wake] El STT local fallo ({error}); se usa el remoto.")
+        return ""
+
+
+def transcribir_wake(pcm_bytes):
+    """Transcribe para el wake word: local primero, remoto de respaldo.
+
+    Es lo unico que decide si el robot despierta, asi que se prueban los
+    dos motores: el local (que oye el nombre) y el remoto (que transcribe
+    las preguntas mejor y tambien sirve para el nombre cuando el ASR
+    remoto lo reconoce).
+
+    El texto que se devuelve es el del motor que SI reconocio el nombre.
+    """
+    try:
+        texto_local = transcribir_local(pcm_bytes)
+    except Exception as error:
+        registrar_log(f"[wake] El STT local fallo ({error}); se usa el remoto.")
+        texto_local = ""
+    if texto_local and contiene_wake_word(texto_local):
+        return texto_local
+
+    texto_remoto = transcribir(pcm_bytes, modo_wake=True)
+    if not texto_remoto:
+        return texto_local or ""
+    if texto_local and contiene_wake_word(texto_remoto):
+        return texto_remoto
+    return texto_local or texto_remoto
 
 
 def _texto_de_respuesta(contenido, razonamiento=None) -> str:
@@ -711,10 +818,10 @@ def guardar_interaccion(
             "detalle_error": anonimizar_texto(detalle_error),
         }
         identificador = registrar_interaccion(registro)
-        print(f"[datos] Interaccion registrada con ID {identificador}.")
+        registrar_log(f"[datos] Interaccion registrada con ID {identificador}.")
         return identificador
     except Exception as error:
-        print(f"[datos] No se pudo guardar la interaccion: {error}")
+        registrar_log(f"[datos] No se pudo guardar la interaccion: {error}")
         return None
 
 
@@ -740,7 +847,7 @@ def wake():
 
     try:
         etapa = time.time()
-        texto = transcribir(pcm, modo_wake=True)
+        texto = transcribir_wake(pcm)
         stt_ms = int((time.time() - etapa) * 1000)
         detectado = contiene_wake_word(texto)
         pregunta_incluida = extraer_pregunta_con_wake(texto) if detectado else ""
@@ -749,7 +856,7 @@ def wake():
         estado = "PREGUNTA_INCLUIDA" if pregunta_incluida else (
             "ACTIVADO" if detectado else "ignorado"
         )
-        print(f"[wake] '{texto}' -> {estado} | subida={subida_ms} ms, STT={stt_ms} ms")
+        registrar_log(f"[wake] '{texto}' -> {estado} | subida={subida_ms} ms, STT={stt_ms} ms")
         # 2 permite al ESP32 reutilizar el mismo audio en /talk, evitando que
         # el estudiante tenga que repetir la pregunta tras la latencia de STT.
         return Response(
@@ -757,7 +864,7 @@ def wake():
             mimetype="text/plain",
         )
     except Exception as error:
-        print(f"[wake] Error: {error}")
+        registrar_log(f"[wake] Error: {error}")
         return Response("0", mimetype="text/plain")
 
 
@@ -769,7 +876,7 @@ def talk():
     inicio = time.time()
     pcm = request.get_data()
     subida_ms = int((time.time() - inicio) * 1000)
-    print(f"\n[<-] Pregunta: {len(pcm)} bytes ({len(pcm)/2/SAMPLE_RATE_ENTRADA:.2f} s)")
+    registrar_log(f"[<-] Pregunta: {len(pcm)} bytes ({len(pcm)/2/SAMPLE_RATE_ENTRADA:.2f} s)")
     if len(pcm) < 4000:
         return Response(b"", mimetype="application/octet-stream")
 
@@ -779,15 +886,15 @@ def talk():
         texto = recuperar_pregunta_wake(pcm)
         if texto:
             tiempos["stt"] = 0
-            print(f"[oreja/cache] '{texto}' (transcripcion reutilizada)")
+            registrar_log(f"[oreja/cache] '{texto}' (transcripcion reutilizada)")
         else:
             etapa = time.time()
             texto = transcribir(pcm)
             tiempos["stt"] = int((time.time() - etapa) * 1000)
-            print(f"[oreja] '{texto}' ({tiempos['stt']} ms)")
+            registrar_log(f"[oreja] '{texto}' ({tiempos['stt']} ms)")
 
         if not texto or len(normalizar_texto(texto)) < 2:
-            print("[silencio] Whisper no encontro una pregunta valida.")
+            registrar_log("[silencio] Whisper no encontro una pregunta valida.")
             tiempos["total"] = int((time.time() - inicio) * 1000)
             guardar_interaccion(
                 pcm, texto, "", "sin_respuesta", tiempos, estado="No comprendida"
@@ -797,7 +904,7 @@ def talk():
         etapa = time.time()
         texto_respuesta, origen = responder(texto)
         tiempos["respuesta"] = int((time.time() - etapa) * 1000)
-        print(f"[boca/{origen}] '{texto_respuesta}' ({tiempos['respuesta']} ms)")
+        registrar_log(f"[boca/{origen}] '{texto_respuesta}' ({tiempos['respuesta']} ms)")
 
         etapa = time.time()
         audio = sintetizar(texto_respuesta)
@@ -805,7 +912,7 @@ def talk():
         tiempos["total"] = int((time.time() - inicio) * 1000)
 
         guardar_interaccion(pcm, texto, texto_respuesta, origen, tiempos)
-        print(
+        registrar_log(
             f"[->] {len(audio)} bytes a {SAMPLE_RATE_SALIDA} Hz | "
             f"SUBIDA={tiempos['subida']} ms | STT={tiempos['stt']} ms | "
             f"TTS={tiempos['tts']} ms | TOTAL={tiempos['total']} ms"
@@ -813,7 +920,7 @@ def talk():
         return Response(audio, mimetype="application/octet-stream")
     except requests.HTTPError as error:
         detalle = error.response.text[:300] if error.response is not None else str(error)
-        print(f"[!] Error de Groq: {detalle}")
+        registrar_log(f"[!] Error de Groq: {detalle}")
         tiempos["total"] = int((time.time() - inicio) * 1000)
         guardar_interaccion(
             pcm, texto, "", "error_groq", tiempos,
@@ -821,7 +928,7 @@ def talk():
         )
         return Response(b"", mimetype="application/octet-stream")
     except Exception as error:
-        print(f"[!] Error inesperado: {error}")
+        registrar_log(f"[!] Error inesperado: {error}")
         tiempos["total"] = int((time.time() - inicio) * 1000)
         guardar_interaccion(
             pcm, texto, "", "error_servidor", tiempos,
