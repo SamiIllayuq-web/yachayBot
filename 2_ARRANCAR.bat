@@ -8,13 +8,15 @@ echo   YACHAYBOT - ARRANCAR EL CEREBRO
 echo ============================================================
 echo.
 
-if exist clave.txt (
-    set /p GROQ_API_KEY=<clave.txt
-) else (
+REM La clave se lee sola de clave.txt: el archivo admite los dos formatos
+REM (clave a secas, o proveedor=clave). NO la copies a una variable:
+REM si copias el archivo entero y el formato es proveedor=clave, el
+REM servidor manda "minimax=sk-..." como token y la API responde 401.
+if not exist clave.txt (
     echo No encuentro clave.txt.
-    echo Pega tu nueva clave de Groq y presiona Enter.
-    set /p GROQ_API_KEY=Clave:
-    echo %GROQ_API_KEY%>clave.txt
+    echo Copia la clave con: python -m scripts.configurar_clave minimax
+    pause
+    exit /b 1
 )
 
 echo.
@@ -23,7 +25,6 @@ echo La base de datos se crea y actualiza con Alembic, no a mano.
 echo.
 echo Direcciones IPv4 disponibles en esta laptop:
 ipconfig | findstr /C:"IPv4"
-echo.
 echo La IP elegida debe coincidir con SERVER_BASE_URL del main.c.
 echo Ejemplo: http://192.168.1.4:8000
 echo.
