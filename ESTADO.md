@@ -6,7 +6,46 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-11-30
+**Última actualización:** 2026-11-30 (2ª tanda)
+
+---
+
+## 0b. Decisiones de Giordan (2026-11-30) — no re-litigar
+
+1. **El informe `.docx` se deja de lado y se BORRÓ** (`YACHAYBOT_IA.docx`
+   fuera del repo y del disco, commit `fdaa1af`). Dejaba de ser útil y
+   desviaba el trabajo hacia el documento en vez de hacia el sistema.
+   **No se reconstruye ni se actualiza.** Si una tarea parece exigirlo, la
+   tarea está mal planteada: preguntar.
+2. **`matt.txt` es la fuente de verdad del CÓMO** (versionado, commit
+   `a6eea62`). Es la transcripción del taller de Matt Pocock (100 KB).
+   AGENTS.md, MANUAL_SISTEMA.md y la skill apuntan a ella.
+3. **El agente docente usa MiniMax. Ollama NO se instala** (decisión
+   explícita). MiniMax ya funciona: 2,2 s por respuesta, clave en
+   `clave.txt`. Ollama queda como opción documentada, no instalada.
+4. **Ahorrar tokens**: no re-investigar lo que ya está en `ESTADO.md` o en
+   la skill. No re-descubrir el entorno. Plan primero, implementación
+   después, y **solo lo suficiente para que funcione**; lo perfecto se
+   mejora después.
+
+---
+
+## 0c. Lo que se arregló en la 2ª tanda (2026-11-30)
+
+**El agente docente estaba roto con MiniMax**, no faltaba Ollama:
+
+| # | Qué | Mecanismo | Commit |
+|---|---|---|---|
+| 1 | El mensaje de la herramienta llevaba `tool_name` en vez de `tool_call_id` | MiniMax responde **400** ("tool id not found"), y el 400 se reportaba como "no se pudo conectar": el síntoma apuntaba a la clave cuando el problema era el formato | `86118ca` |
+| 2 | `6_ARRANCAR_AGENTE.bat` forzaba `YACHAYBOT_AGENT_PROVIDER=ollama` | Ollama no está instalado → 503 "Ollama no está instalado" aunque la clave de MiniMax estuviera disponible | `6545dc5` |
+| 3 | `2_ARRANCAR.bat` copiaba `clave.txt` entero a `GROQ_API_KEY` | Con el formato `proveedor=clave` mandaba `minimax=sk-cp-...` como Bearer → **401**, y la variable de entorno anulaba la clave buena | `6545dc5` |
+| 4 | `test_datos_prueba` fallaba (preexistente) | Hoy es lunes y el generador deja 0-1 registros los fines de semana: el más reciente quedaba de hace 2 días y el panel (filtro 30 días) no lo veía | `68de16b` |
+
+**Verificado con la API real**, no con dobles:
+- `/api/agente` → **HTTP 200**, `estado: "borrador"`, con las citas `[ID 57]`.
+- Tool call con `tool_name` → HTTP 400. Con `tool_call_id` → HTTP 200.
+
+**Suite: 206/206 verdes.**
 
 ---
 
