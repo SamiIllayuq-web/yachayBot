@@ -136,9 +136,14 @@ MINIMAX_BASE = os.environ.get(
 MODELO_STT_MINIMAX = "asr-1.0"
 
 # Motor de transcripcion: "groq" (Whisper) o "minimax" (asr-1.0).
-MOTOR_STT = os.environ.get("YACHAYBOT_STT_PROVIDER", "groq").strip().lower()
+#
+# Si no se dice nada, se elige el que tenga clave: antes el default era
+# "groq" y, sin clave de Groq, /talk devolvia 401 y el robot se quedaba
+# mudo (audio de 0 bytes). Ahora gana el que tenga clave; y sin ninguna
+# clave, se queda el de Groq para que el error sea el del contrato.
+MOTOR_STT = os.environ.get("YACHAYBOT_STT_PROVIDER", "").strip().lower()
 if MOTOR_STT not in ("groq", "minimax"):
-    MOTOR_STT = "groq"
+    MOTOR_STT = "minimax" if MINIMAX_API_KEY and not GROQ_API_KEY else "groq"
 
 # Groq retiro llama-3.3-70b-versatile para las capas gratuita y developer el
 # 16/08/2026. Se permite forzar otro modelo con GROQ_LLM_MODEL, pero por defecto
@@ -149,6 +154,55 @@ MODELOS_LLM = (
     if MODELO_LLM_FORZADO
     else ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
 )
+
+# MiniMax como proveedor de TEXTO del robot (ademas de STT). Antes el robot
+# solo hablaba con Groq: sin clave de Groq no respondia nada. Los dos
+# proveedores exponen una API compatible con OpenAI, asi que el cuerpo de
+# la peticion es el mismo y solo cambia la URL y el modelo.
+#
+# M2.5-highspeed y no M3.1-Flash: medido hoy, con la personalidad que pide
+# traducir el quechua, M2.5-highspeed responde en 1,3-2,4 s y M3.1-Flash
+# llega a 13,5 s en una frase en quechua. Para un nino esperando la voz
+# del robot, la latencia es la diferencia entre jugar y rendirse.
+MODELOS_MINIMAX = (os.environ.get("MINIMAX_MODELO", "MiniMax-M2.5-highspeed"),)
+
+MODELOS_POR_PROVEEDOR = {
+    "groq": MODELOS_LLM,
+    "minimax": MODELOS_MINIMAX,
+}
+
+
+def modelo_texto_disponible(claves: dict) -> str:
+    """Dice con que proveedor puede hablar el robot.
+
+    Groq tiene prioridad (es el proveedor por defecto y el mas rapido).
+    Si no hay clave de Groq, se cae a MiniMax. Si no hay ninguna de las dos,
+    se devuelve None y quien llama da el error `modelo_no_disponible`.
+
+    `claves` se recibe como parametro (no se lee del entorno) para que la
+    decision sea testeable sin tocar las variables del proceso.
+    """
+    for proveedor in ("groq", "minimax"):
+        if (claves.get(proveedor) or "").strip():
+            return proveedor
+    return None
+
+
+def _base_y_modelos(proveedor: str):
+    """Devuelve (url_base, modelos, cabeceras) del proveedor de texto."""
+    if proveedor == "minimax":
+        return (
+            f"{MINIMAX_BASE}/v1",
+            MODELOS_MINIMAX,
+            {"Authorization": f"Bearer {MINIMAX_API_KEY}",
+             "Content-Type": "application/json"},
+        )
+    return (
+        GROQ_BASE,
+        MODELOS_LLM,
+        {"Authorization": f"Bearer {GROQ_API_KEY}",
+         "Content-Type": "application/json"},
+    )
 
 IDIOMA_STT = "es"
 SAMPLE_RATE_ENTRADA = 16000
@@ -192,11 +246,16 @@ PERSONALIDAD = (
     "Eres YACHAYBOT, un robot educativo para ninos y ninas de escuelas rurales "
     "de Huancavelica, Peru. Responde siempre en espanol sencillo, respetuoso y "
     "amable. Usa como maximo dos oraciones y 35 palabras. No uses listas, emojis, "
-    "asteriscos ni parentesis porque tu texto se convertira en voz. Si la pregunta "
-    "es educativa, explicala con ejemplos del campo, la chacra, los animales o la "
-    "sierra peruana cuando sea apropiado. No inventes datos actuales. Si una "
-    "pregunta llega incompleta o no tiene sentido, pide que la repitan en una sola "
-    "oracion corta. Nunca menciones modelos, empresas ni que eres una IA."
+    "asteriscos ni parentesis porque tu texto se convertira en voz. Escribe TODO en "
+    "espanol: no escribas ni una palabra en ingles, que tu texto se convertira en "
+    "voz y se oira raro. Si la pregunta es educativa, explicala con ejemplos del "
+    "campo, la chacra, los animales o la sierra peruana cuando sea apropiado. No "
+    "inventes datos actuales. Si una pregunta llega incompleta o no tiene sentido, "
+    "pide que la repitan en una sola oracion corta. Nunca menciones modelos, "
+    "empresas ni que eres una IA. "
+    "Si la pregunta llega en quechua, traducela mentalmente al espanol y responde "
+    "a lo que pregunta en espanol: no respondas en quechua y no digas que no "
+    "entiendes."
 )
 
 HISTORIAL = []
@@ -285,6 +344,12 @@ def transcribir_minimax(pcm_bytes, modo_wake=False):
 
     Acepta WAV, MP3 y otros contenedores con cabecera; el PCM crudo no
     sirve, por eso se envuelve el audio en un WAV antes de enviarlo.
+
+    NO se manda `language`: verificado hoy que el ASR de MiniMax acepta
+    `es`, `qu` y `auto` y transcribe igual, asi que forzar el espanol solo
+    servia para quitarle la oportunidad de detectar el quechua. La
+    deteccion la hace el modelo y despues `detectar_idioma` la confirma en
+    el texto.
     """
     if not MINIMAX_API_KEY:
         raise RuntimeError(
@@ -296,8 +361,6 @@ def transcribir_minimax(pcm_bytes, modo_wake=False):
         "model": MODELO_STT_MINIMAX,
         "response_format": "json",
     }
-    if modo_wake:
-        datos["language"] = IDIOMA_STT
 
     respuesta = GROQ_SESSION.post(
         f"{MINIMAX_BASE}/v1/speech_to_text",
@@ -335,9 +398,48 @@ def transcribir(pcm_bytes, modo_wake=False):
     return respuesta.json().get("text", "").strip()
 
 
+def _texto_de_respuesta(contenido, razonamiento=None) -> str:
+    """Saca el texto util de la respuesta de un modelo.
+
+    Hay dos formas segun el proveedor:
+    - MiniMax-M3 razonamiento dentro de `content`, entre `<think>` y `</think>`,
+      y la respuesta despues.
+    - MiniMax-M3.1-Flash trae `content` y `reasoning_content` separados, y
+      `content` puede faltar si el modelo se queda sin tokens.
+
+    Sin esto, la respuesta salia vacia y el robot se quedaba mudo.
+
+    El cierre del razonamiento NO siempre es `</think>`: MiniMax a veces
+    responde `</mm:think>` (con un caracter de ancho cero). Si no se
+    reconoce, el razonamiento en ingles llega al altavoz y el nino oye
+    "Let's answer...". Por eso se corta en CUALQUIER cierre de razonamiento.
+    """
+    texto = (contenido or "").strip()
+    if not texto and razonamiento:
+        texto = (razonamiento or "").strip()
+    # Cualquier cierre de razonamiento: </think>, </mm:think>, etc.
+    partes = re.split(r"</[^<>]*think>", texto, flags=re.IGNORECASE)
+    texto = partes[-1].strip()
+    if not texto and len(partes) > 1:
+        texto = partes[0].strip()
+    lineas = [linea.strip() for linea in texto.splitlines() if linea.strip()]
+    return lineas[-1] if lineas else texto
+
+
 def pensar(texto_usuario):
     with HISTORIAL_LOCK:
         memoria = list(HISTORIAL[-(MAX_TURNOS * 2):])
+
+    proveedor = modelo_texto_disponible({
+        "groq": GROQ_API_KEY,
+        "minimax": MINIMAX_API_KEY,
+    })
+    if proveedor is None:
+        raise RuntimeError(
+            "No hay clave de ningun proveedor de texto (Groq o MiniMax)."
+        )
+
+    base, modelos, cabeceras = _base_y_modelos(proveedor)
 
     mensajes = [{"role": "system", "content": PERSONALIDAD}]
     mensajes.extend(memoria)
@@ -345,36 +447,43 @@ def pensar(texto_usuario):
 
     respuesta_http = None
     texto_respuesta = ""
-    for modelo in MODELOS_LLM:
+    for modelo in modelos:
+        cuerpo = {
+            "model": modelo,
+            "messages": mensajes,
+            "temperature": 0.35,
+        }
+        # Groq acepta reasoning_effort; MiniMax no lo conoce y lo rechaza.
+        if proveedor == "groq":
+            cuerpo["max_completion_tokens"] = 256
+            cuerpo["reasoning_effort"] = "low"
+            cuerpo["include_reasoning"] = False
+        else:
+            # MiniMax razonamiento dentro de `content`: con un tope bajo la
+            # respuesta llega vacia. 2048 deja margen de sobra.
+            cuerpo["max_completion_tokens"] = 2048
+
         candidato = GROQ_SESSION.post(
-            f"{GROQ_BASE}/chat/completions",
-            headers={
-                "Authorization": f"Bearer {GROQ_API_KEY}",
-                "Content-Type": "application/json",
-            },
-            json={
-                "model": modelo,
-                "messages": mensajes,
-                "temperature": 0.35,
-                "max_completion_tokens": 256,
-                "reasoning_effort": "low",
-                "include_reasoning": False,
-            },
+            f"{base}/chat/completions",
+            headers=cabeceras,
+            json=cuerpo,
             timeout=60,
         )
         if candidato.ok:
             respuesta_http = candidato
-            contenido = candidato.json()["choices"][0]["message"].get("content")
-            texto_respuesta = (contenido or "").strip()
+            mensaje = candidato.json()["choices"][0]["message"]
+            texto_respuesta = _texto_de_respuesta(
+                mensaje.get("content"), mensaje.get("reasoning_content")
+            )
             if texto_respuesta:
-                print(f"[modelo] {modelo}")
+                print(f"[modelo] {proveedor}/{modelo}")
                 break
-            print(f"[modelo] {modelo} devolvio texto vacio; probando respaldo...")
+            print(f"[modelo] {proveedor}/{modelo} devolvio texto vacio; probando respaldo...")
             continue
 
         detalle = candidato.text.lower()
         if "model_not_found" in detalle or "does not exist" in detalle:
-            print(f"[modelo] {modelo} no disponible; probando respaldo...")
+            print(f"[modelo] {proveedor}/{modelo} no disponible; probando respaldo...")
             respuesta_http = candidato
             continue
 
@@ -383,7 +492,7 @@ def pensar(texto_usuario):
     if respuesta_http is None or not respuesta_http.ok:
         if respuesta_http is not None:
             respuesta_http.raise_for_status()
-        raise RuntimeError("No hay un modelo de texto disponible en Groq")
+        raise RuntimeError(f"No hay un modelo de texto disponible en {proveedor}")
 
     if not texto_respuesta:
         texto_respuesta = "No pude formar una respuesta. Por favor, pregunta nuevamente."
