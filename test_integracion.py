@@ -28,7 +28,7 @@ class ModeloSimulado:
         if messages[-1]['role']=='tool':
             data=json.loads(messages[-1]['content']);ident=data['muestra'][0]['id']
             return {'role':'assistant','content':f"Borrador de prueba: {data['total']} consultas [ID {ident}]."}
-        return {'role':'assistant','tool_calls':[{'function':{'name':'resumir_historial','arguments':{}}}]}
+        return {'role':'assistant','tool_calls':[{'id':'call-de-prueba','type':'function','function':{'name':'resumir_historial','arguments':{}}}]}
 
 class IntegracionServidor(unittest.TestCase):
     @classmethod

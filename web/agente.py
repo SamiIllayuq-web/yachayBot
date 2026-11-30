@@ -377,12 +377,14 @@ def ejecutar(config, model, provider="ollama", max_rounds=4):
                         duracion_s=round(time.monotonic() - started, 3),
                     )
                 tool = {"role": "tool", "content": json.dumps(summary, ensure_ascii=False)}
-                if provider == "groq":
-                    if not isinstance(call.get("id"), str) or not call["id"]:
-                        raise AgentError("La herramienta no tiene identificador.")
-                    tool["tool_call_id"] = call["id"]
-                else:
-                    tool["tool_name"] = name
+                # El identificador de la llamada a la herramienta va SIEMPRE:
+                # es el formato de OpenAI y MiniMax lo exige (responde 400
+                # "tool result's tool id() not found" sin el). Antes solo
+                # Groq lo recibia y MiniMax usaba `tool_name`, que rompe el
+                # ciclo del agente en la segunda ronda.
+                if not isinstance(call.get("id"), str) or not call["id"]:
+                    raise AgentError("La herramienta no tiene identificador.")
+                tool["tool_call_id"] = call["id"]
                 messages.append(tool)
             continue
 

@@ -1,17 +1,16 @@
-"""Pruebas del proveedor por defecto y del diagnostico del 503.
+"""Pruebas del contrato con el proveedor: el mensaje de la herramienta.
 
-El agente devolvia "No se pudo conectar con el modelo" cuando la causa real
-era que el proveedor configurado no existia en la maquina. Estos tests
-fijan que el sistema:
-
-1. Elige un proveedor que este disponible en esta maquina.
-2. Explica en el mensaje de error que proveedor uso y por que fallo,
-   en vez de un mensaje generico que no dice nada.
-3. No confunde "me falta la clave" con "no puedo conectarme".
+MiniMax expone una API compatible con OpenAI, pero en UN punto no:
+el resultado de la herramienta debe traer `tool_call_id` (el identificador
+de la llamada que se esta respondiendo). Con `tool_name` en su lugar
+responde 400 ("tool result's tool id() not found"), y el agente reportaba
+eso como "No se pudo conectar con el modelo minimax", un mensaje que
+manda a revisar la clave cuando el problema es el formato.
 
 Ejecutar: python -m unittest -v test_proveedor_agente.py
 """
 
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -90,6 +89,104 @@ class DiagnosticoDelError(unittest.TestCase):
             or "MINIMAX_API_KEY" in mensaje,
             f"El mensaje no dice como resolverlo: {mensaje}",
         )
+
+
+class MensajeDeLaHerramienta(unittest.TestCase):
+    """El resultado de la herramienta debe llevar `tool_call_id`.
+
+    Es el formato de OpenAI y el que MiniMax exige. Con `tool_name` en su
+    lugar, MiniMax responde 400 y el ciclo del agente se rompe en la
+    segunda ronda.
+    """
+
+    def _mensajes_del_ciclo(self, provider):
+        """Corre el ciclo del agente con un modelo de prueba.
+
+        Se devuelve la lista de mensajes que el agente le envio al modelo,
+        para poder inspeccionar el mensaje de la herramienta.
+        """
+        from web import agente as modulo
+
+        enviados = []
+
+        class ModeloDePrueba:
+            def __init__(self):
+                self.rondas = 0
+
+            def __call__(self, messages):
+                enviados.append([dict(m) for m in messages])
+                self.rondas += 1
+                if self.rondas == 1:
+                    return {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [
+                            {
+                                "id": "call-123",
+                                "type": "function",
+                                "function": {"name": "resumir_historial", "arguments": "{}"},
+                            }
+                        ],
+                    }
+                return {
+                    "role": "assistant",
+                    "content": "Hubo consultas de matematicas [ID 1] y [ID 2].",
+                }
+
+        resumen = {
+            "total": 2,
+            "muestra": [{"id": 1, "pregunta": "a"}, {"id": 2, "pregunta": "b"}],
+        }
+        with patch.object(modulo, "leer_resumen", return_value=resumen):
+            modulo.ejecutar(
+                {
+                    "solicitud": "resume",
+                    "tarea": "informe",
+                    "todo_historial": False,
+                    "desde": "2026-10-16",
+                    "hasta": "2026-11-30",
+                    "tema": "Todos",
+                    "grado": "",
+                    "cantidad": None,
+                },
+                ModeloDePrueba(),
+                provider=provider,
+            )
+        return enviados
+
+    def test_01_el_mensaje_de_la_herramienta_lleva_tool_call_id(self):
+        """MiniMax exige `tool_call_id`: sin eso responde 400."""
+        enviados = self._mensajes_del_ciclo("minimax")
+        mensajes_de_herramienta = [
+            m for ronda in enviados for m in ronda if m.get("role") == "tool"
+        ]
+        self.assertTrue(mensajes_de_herramienta, "el ciclo no llamo a la herramienta")
+        for mensaje in mensajes_de_herramienta:
+            self.assertIn(
+                "tool_call_id",
+                mensaje,
+                "el mensaje de la herramienta no lleva tool_call_id",
+            )
+            self.assertEqual(mensaje["tool_call_id"], "call-123")
+
+    def test_02_groq_tambien_usa_tool_call_id(self):
+        """Groq ya lo usaba: no debe romperse."""
+        enviados = self._mensajes_del_ciclo("groq")
+        mensajes_de_herramienta = [
+            m for ronda in enviados for m in ronda if m.get("role") == "tool"
+        ]
+        self.assertTrue(mensajes_de_herramienta)
+        for mensaje in mensajes_de_herramienta:
+            self.assertEqual(mensaje.get("tool_call_id"), "call-123")
+
+    def test_03_el_contenido_de_la_herramienta_es_json_valido(self):
+        """El contenido debe ser el resumen serializado, no texto suelto."""
+        enviados = self._mensajes_del_ciclo("minimax")
+        mensajes_de_herramienta = [
+            m for ronda in enviados for m in ronda if m.get("role") == "tool"
+        ]
+        for mensaje in mensajes_de_herramienta:
+            json.loads(mensaje["content"])
 
 
 if __name__ == "__main__":

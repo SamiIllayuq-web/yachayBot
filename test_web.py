@@ -65,7 +65,11 @@ class ModeloSimulado:
         return {
             "role": "assistant",
             "tool_calls": [
-                {"function": {"name": "resumir_historial", "arguments": {}}}
+                {
+                    "id": "call-de-prueba",
+                    "type": "function",
+                    "function": {"name": "resumir_historial", "arguments": {}},
+                }
             ],
         }
 
