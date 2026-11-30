@@ -47,6 +47,28 @@
 
 **Suite: 206/206 verdes.**
 
+### 0d. El agente fallaba en el navegador: dos bugs distintos (3ª tanda)
+
+**Síntoma reportado:** en la consola del navegador, un 404 y luego varios
+503 sobre `api/agente`.
+
+| # | Qué | Mecanismo | Commit |
+|---|---|---|---|
+| 1 | `/api/agente` devolvía **503 "Ollama no está instalado"** | El default de la ruta estaba **fijado en `"ollama"`**, ignorando `_proveedor_por_defecto()`. Es el **mismo bug** que tenía `6_ARRANCAR_AGENTE.bat`: el default del proveedor estaba duplicado en dos sitios | `6f12b9f` |
+| 2 | El **404** y los 503 en el navegador | El servidor llevaba **13 minutos corriendo con el código viejo** (arrancó a las 09:21; el commit fue a las 09:34). Los 503 eran del bug 1; el 404 era de esa versión, que no tenía la ruta bien registrada | reiniciar el servidor |
+
+**Verificación con el servidor real** (arrancado en el 8000, no con el test
+client):
+- `GET /ping` → `"proveedor_agente": "minimax"`, `"stt": "minimax"`
+- `POST /api/agente` por HTTP → **200**, `estado: "borrador"`, 5 consultas de
+  matemática con las citas `[ID n]`
+- En el navegador: única petición de red `"/api/agente -> 200"`. Sin 404, sin 503.
+
+> **Regla que sale de aquí:** un error en el navegador puede ser el
+> **servidor viejo**. Antes de buscar un bug en el código, comparar la
+> hora de arranque del proceso con la del último commit
+> (`ps -o lstart= -p <pid>` y `git log -1 --format=%cd`).
+
 ---
 
 ## 0. Estado de la demo (2026-11-30, lo último)
