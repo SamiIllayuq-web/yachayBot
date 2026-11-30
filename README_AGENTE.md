@@ -10,26 +10,13 @@
 6. Escribe tu solicitud; elige informe o actividades, tema y fechas. Para los datos históricos de agosto, marca **Todo el historial**. Para actividades indica grado y cantidad.
 7. Revisa el borrador, la tabla calculada con Python y las referencias `[ID n]` antes de usarlo.
 
-## Ollama local
+## Proveedor del agente docente: MiniMax
 
-Instala Ollama desde <https://ollama.com/download>. En una terminal:
+El proveedor por defecto es **MiniMax** (texto y STT). Ya funciona: la clave
+está en `clave.txt` con el formato `minimax=CLAVE` y el agente responde en
+unos 2 segundos. **No necesitas instalar nada más.**
 
-```text
-ollama pull qwen3:4b
-ollama serve
-```
-
-Si la aplicación de Ollama ya está abierta, no ejecutes otro servidor en el mismo puerto. Descargar el modelo requiere internet y espacio disponible. La memoria y velocidad deben comprobarse en tu equipo.
-
-El valor inicial es `http://127.0.0.1:11434`. Puedes definir `OLLAMA_HOST` para otro servidor y `YACHAYBOT_AGENT_MODEL` para otro modelo compatible con herramientas. El script 6 fija sus valores iniciales; para configuraciones propias, define las variables y ejecuta directamente `python server.py`.
-
-```text
-set YACHAYBOT_AGENT_PROVIDER=ollama
-set YACHAYBOT_AGENT_MODEL=qwen3:4b
-python server.py
-```
-
-## Groq
+Si prefieres Groq:
 
 ```text
 set YACHAYBOT_AGENT_PROVIDER=groq
@@ -37,7 +24,39 @@ set YACHAYBOT_AGENT_MODEL=openai/gpt-oss-20b
 python server.py
 ```
 
-El robot conserva su proveedor original. La configuración anterior cambia únicamente el agente docente. No hay cambio automático de proveedor si falla uno. Groq necesita conexión y una clave válida. El proveedor del agente recibe una muestra de hasta 30 preguntas del historial filtrado para redactar el borrador.
+Groq necesita conexión y una clave válida. El robot conserva su proveedor
+original: cambiar el del agente no cambia el del robot. No hay cambio
+automático de proveedor si falla uno. El proveedor del agente recibe una
+muestra de hasta 30 preguntas del historial filtrado para redactar el
+borrador.
+
+### Ollama local (opcional)
+
+Ollama **no está instalado** y no es necesario. Si algún día lo quieres
+como alternativa local, instala desde <https://ollama.com/download> y en
+una terminal:
+
+```text
+ollama pull qwen3:4b
+ollama serve
+```
+
+El valor inicial es `http://127.0.0.1:11434`. Puedes definir `OLLAMA_HOST`
+para otro servidor y `YACHAYBOT_AGENT_MODEL` para otro modelo compatible
+con herramientas. Si la aplicación de Ollama ya está abierta, no ejecutes
+otro servidor en el mismo puerto. Descargar el modelo requiere internet y
+espacio disponible; la memoria y velocidad deben comprobarse en tu equipo.
+
+```text
+set YACHAYBOT_AGENT_PROVIDER=ollama
+set YACHAYBOT_AGENT_MODEL=qwen3:4b
+python server.py
+```
+
+> Ojo: la clave de MiniMax está en `clave.txt`. **No copies ese archivo a
+> una variable de entorno**: con el formato `proveedor=clave` se mandaría
+> `minimax=sk-...` como token y la API respondería 401. El servidor ya lee
+> la clave solo de `clave.txt`.
 
 ## Pruebas reproducibles
 
@@ -57,7 +76,7 @@ La suite usa bases temporales y modelos simulados, sin consumir APIs. Comprueba 
 - Si defines `YACHAYBOT_TOKEN`, la API del agente exige el encabezado `X-Yachay-Token`; el formulario permite introducirlo sin guardarlo.
 - El agente exige una llamada a herramienta y referencias válidas. Los conteos visibles se calculan con Python; el texto del modelo aún necesita revisión y puede contener errores.
 - Las actividades son borradores sin RAG ni validación pedagógica. La frecuencia de consulta no permite diagnosticar aprendizaje. No se asignan notas ni se envían actividades al robot.
-- El clasificador temático original se conserva; su falso positivo `restaurante`/`resta` está documentado en el informe.
+- El clasificador temático compara por **palabra completa**, no por prefijo: un filtro por prefijo hacía que "restaurante" cayera en "Matemática" (contiene "resta"). El arreglo está en `robot/cerebro.py` y cubierto por pruebas.
 
 ## Fuentes técnicas
 
