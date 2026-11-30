@@ -1,0 +1,158 @@
+{
+  "embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "traduccion": "MiniMax-M2.5-highspeed",
+  "bateria": [
+    {
+      "quechua": "Imayna mikhuyanqui",
+      "referencia": "Como comes",
+      "fuente": "mikhuy=comer (wik); imayna=como (corpus); -nqui=2sg"
+    },
+    {
+      "quechua": "Haynata llaqtanchik",
+      "referencia": "Nuestro pueblo",
+      "fuente": "llaqta=pueblo (wik); hayna=como (corpus); -nchik=1pl"
+    },
+    {
+      "quechua": "Imayna yachaqkunata qhawayki",
+      "referencia": "Como ves a los estudiantes",
+      "fuente": "yachaq=el que aprende (corpus); qhawa=ver (corpus); -yki=2sg"
+    },
+    {
+      "quechua": "Maypi llapan llamrachiyki",
+      "referencia": "Donde esta todo tu trabajo",
+      "fuente": "llamk'a=trabajar (wik); llapan=todo (corpus); maypi=donde"
+    },
+    {
+      "quechua": "Kaypi pachaq mikhuyani",
+      "referencia": "Aqui en el mercado",
+      "fuente": "kaypi=aqui (corpus); pacha=no es manzana (verificado); mikhuy=comer"
+    },
+    {
+      "quechua": "Imayna yachayta sinqiranchik",
+      "referencia": "Como aprendemos",
+      "fuente": "yachay=saber/aprender (wik); sinqira=tener (corpus); -nchik=1pl"
+    },
+    {
+      "quechua": "Allinllachu simita qhaway",
+      "referencia": "Veo la buena boca",
+      "fuente": "allin=bueno (corpus); simi=boca (wik); qhawa=ver (corpus)"
+    },
+    {
+      "quechua": "Huchuy uywa rikuni",
+      "referencia": "Quiero ver un animal pequeno",
+      "fuente": "uywa=animal (wik); huchuy=pequeno (corpus); rikuni=quiero ver"
+    },
+    {
+      "quechua": "Puka wasi rikuni",
+      "referencia": "Quiero ver una casa roja",
+      "fuente": "wasi=casa (wik); puka=rojo (wik); rikuni=quiero ver (corpus)"
+    },
+    {
+      "quechua": "Yachay qhawayta munani",
+      "referencia": "Quiero ver el saber",
+      "fuente": "yachay=saber (wik); qhawa=ver (corpus); munani=quiero (corpus)"
+    }
+  ],
+  "traducciones_modelo": [
+    {
+      "quechua": "Imayna mikhuyanqui",
+      "traduccion": "¿Cómo te gusta?",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Haynata llaqtanchik",
+      "traduccion": "Nuestro pueblo Haynata.",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Imayna yachaqkunata qhawayki",
+      "traduccion": "¿Cómo ves a los estudiantes?",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Maypi llapan llamrachiyki",
+      "traduccion": "¿Dónde caminas normalmente?",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Kaypi pachaq mikhuyani",
+      "traduccion": "Aquí solo como.",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Imayna yachayta sinqiranchik",
+      "traduccion": "¿Cómo aprendemos a pensar?",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Allinllachu simita qhaway",
+      "traduccion": "Tienes un cabello muy hermoso.",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Huchuy uywa rikuni",
+      "traduccion": "Deseo de verse a uno mismo.",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Puka wasi rikuni",
+      "traduccion": "Veo una casa roja.",
+      "finish_reason": "stop"
+    },
+    {
+      "quechua": "Yachay qhawayta munani",
+      "traduccion": "Quiero aprender a observar.",
+      "finish_reason": "stop"
+    }
+  ],
+  "resultados": {
+    "B1_modelo": {
+      "media": 0.5587138146162033,
+      "min": 0.29466715455055237,
+      "sims": [
+        0.29466715455055237,
+        0.5544260740280151,
+        0.9617952704429626,
+        0.34264764189720154,
+        0.4897502064704895,
+        0.5748686790466309,
+        0.3523193895816803,
+        0.5376152396202087,
+        0.9013237357139587,
+        0.5777247548103333
+      ]
+    },
+    "A_diccionario": {
+      "media": 0.4825669527053833,
+      "min": 0.1763843148946762,
+      "sims": [
+        0.1763843148946762,
+        0.30523285269737244,
+        0.22838576138019562,
+        0.45205193758010864,
+        0.3395575284957886,
+        0.26851579546928406,
+        0.5545245409011841,
+        0.9686899781227112,
+        0.9638286828994751,
+        0.5684981346130371
+      ]
+    },
+    "C_sin_traducir": {
+      "media": 0.2871310144662857,
+      "min": 0.14617453515529633,
+      "sims": [
+        0.14806830883026123,
+        0.4133315682411194,
+        0.214861199259758,
+        0.3579728603363037,
+        0.2926071584224701,
+        0.23694121837615967,
+        0.38913658261299133,
+        0.2777744233608246,
+        0.14617453515529633,
+        0.39444229006767273
+      ]
+    }
+  }
+}

@@ -1,0 +1,273 @@
+# ESTADO — YACHAYBOT (servidor, carpeta limpia)
+
+> **Bitácora viva.** Si se acaba el contexto o se cierra la sesión, la próxima
+> sesión empieza leyendo **este archivo**, luego `docs/PLAN_RAG_QUECHUA.md`.
+> Actualizar al cerrar cada fase.
+
+**Proyecto:** servidor de YACHAYBOT + firmware del robot
+**Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
+**Última actualización:** 2026-11-29
+
+---
+
+## 1. Estado en una frase
+
+El **firmware del ESP32 está terminado** (Fases 0-3 cerradas, commits
+`c5698c0`…`f9a8102`). El **servidor se está reconstruyendo en esta carpeta**
+desde cero: la carpeta anterior `yachaybot_ia` fue eliminada por decisión de
+Giordan y su contenido está respaldado en `respaldo/`. La **Fase A del RAG**
+(modelo de embeddings que entienda quechua) está en medición.
+
+---
+
+## 2. Qué se hizo en esta sesión (2026-11-29)
+
+| # | Qué | Estado | Evidencia |
+|---|---|---|---|
+| 1 | **Restaurada la carpeta `yachaybot_ia`** desde la papelera | ✅ hecho, luego eliminada por decisión de Giordan | Estaba en `~/.local/share/Trash/files/yachaybot_ia (1)`, borrada 02:22 |
+| 2 | **Verificada la suite del proyecto viejo**: 182 pruebas verdes | ✅ | `Ran 182 tests ... OK` |
+| 3 | **Respaldada la BD**: 3 dumps SQL + bundle git + código no commiteado | ✅ | `bd/`, `respaldo/` |
+| 4 | **Verificado que el dump restaura las 52 filas** | ✅ | restaurado en base temporal → 52 filas → base borrada |
+| 5 | **Eliminada la carpeta vieja** (decisión de Giordan) | ✅ | `~/Downloads/8voCICLO/IA/bot/PROYECTO_YACHAYBOT/` ya solo tiene `cursoIA/` |
+| 6 | **Medido el modelo de embeddings actual**: NO entiende quechua, ranking invertido | ✅ | §0.3 del plan |
+| 7 | **Verificado que Piper no tiene voz quechua** | ✅ | §0.4 del plan (catálogo oficial, 30 idiomas) |
+| 8 | **Auditado el corpus de prueba**: 4 textos rotos, 1 724 palabras | ✅ | §0.7 del plan |
+| 9 | **Auditada la BD**: `estado` es 100 % "Respondida"; `idioma` guarda intención, no idioma | ✅ | §0.5 y §0.6 del plan |
+| 10 | **Reconstruido el entorno Python** (`.venv` con fastembed 0.9.1, scikit-learn 1.9.1) | ✅ | `scripts_verificar_entorno.py` |
+| 11 | **Escrito `scripts_medir_embeddings.py`** (batería de pares quechua↔español) | ✅ | 4 modelos medidos |
+| 12 | **Plan reescrito** con los hallazgos verificados | ✅ | `docs/PLAN_RAG_QUECHUA.md` |
+| 13 | **Reconstruido el servidor en esta carpeta** (proyecto commiteado + no commiteado del respaldo) | ✅ | **182 pruebas verdes**, 13 rutas, `/ping` 200 |
+| 14 | **Restaurado `datos/yachaybot.db`** del ZIP original | ✅ | SHA-256 `54fbc3d4…` = el que cita el informe |
+| 15 | **Fase A medida y CERRADA: ningún modelo entiende quechua** | ✅ | 4 modelos medidos, ver abajo |
+| 16 | **Plan B medido: traducir antes de recuperar funciona** | ✅ | `scripts_medir_plan_b.py`, media 0,626 vs 0,210 |
+| 17 | **Clave de MiniMax repuesta y verificada en vivo** | ✅ | `scripts/probar_minimax.py` → HTTP 200 |
+| 18 | **Inventario de fuentes del corpus + material oficial descargado** | ✅ | 5 Rimana (quechua chanka, 240 pág. c/u) + PER Huancavelica |
+| 19 | **190 páginas de quechua chanka oficial extraídas y validadas** | ✅ | `scripts_extraer_quechua.py` → `corpus_quechua_minedu.json` |
+| 20 | **⚠️ La batería del Plan B tenía la verdad de referencia FALSA** | ✅ | `scripts_verificar_referencia.py` + Wiktionary |
+| 21 | **Plan B re-medido con la referencia corregida** | ✅ | `scripts_medir_plan_b_final.py` → modelo 0,559 / dicc. 0,483 / control 0,287 |
+
+---
+
+## 2b. Fase A: resultado definitivo (2026-11-29)
+
+**Ninguno de los 4 modelos de `fastembed` disponibles entiende quechua.**
+
+| Modelo | Dim | gap cruzado | gap mono (es) | ratio | Veredicto |
+|---|---|---|---|---|---|
+| `multilingual-e5-large` | 1024 | **+0,015** | 0,150 | 0,10 | ❌ |
+| `paraphrase-multilingual-mpnet-base-v2` | 768 | −0,002 | 0,730 | −0,00 | ❌ |
+| `paraphrase-multilingual-MiniLM-L12-v2` (el actual) | 384 | −0,113 | 0,667 | −0,17 | ❌ |
+| `potion-multilingual-128M` | 256 | −0,215 | 0,612 | −0,35 | ❌ |
+
+**Conclusión:** se **mantiene** MiniLM. El problema no es la calidad del
+embedding (los 4 son excelentes en español) sino que **"multilingüe" en la
+ficha del modelo no significa "quechua"**. El quechua se resuelve en la capa
+de idioma: **traducir antes de recuperar** (Plan B).
+
+⚠️ **Trampa de la batería:** la primera versión comparaba `passage:` contra
+`query:` y daba falsos rechazos (todas las similitudes entre 0,79 y 0,86).
+En E5 los prefijos ocupan regiones distintas del espacio vectorial. La
+batería correcta usa **prefijo simétrico** + control en español + criterio
+escala-invariante (ranking + ratio), no umbral fijo.
+
+**Plan B medido** (`scripts_medir_plan_b.py`, 10 pares revisados a mano):
+
+| Estrategia | Media | Mínimo | Veredicto |
+|---|---|---|---|
+| Diccionario manual (~60 términos) | **0,626** | 0,233 | PARCIAL — viable |
+| Alineación por raíz/sufijo | 0,315 | 0,208 | no viable |
+| Control, sin traducir | 0,210 | 0,100 | (el problema) |
+
+**Recomendación: B1 + B2.** El modelo de texto (MiniMax/Groq) traduce la
+pregunta del niño y genera la respuesta en la misma llamada; el corpus se
+hace **bilingüe** (es + qu) para que el material quechua exista sin depender
+de una voz Piper quechua (que no existe).
+
+---
+
+## 2c. Corpus: el material oficial EXISTE y ya está descargado (2026-11-29)
+
+**La decisión 1 ("¿de dónde sale el corpus?") estaba mal planteada: el
+material estaba disponible y nadie lo había buscado.** Inventario real,
+con acceso verificado:
+
+| Fuente | Qué es | Acceso | Estado |
+|---|---|---|---|
+| **Rimana 1-5** (Comunicación, quechua chanka) | Texto oficial de lectura MINEDU, 240 pág. c/u | Drive (índice `recursoseib`) | ✅ **5 PDF descargados** (`fuentes_corpus/`) |
+| **PER Huancavelica** | Proyecto Educativo Regional, 73 pág. | `cdn.www.gob.pe` | ✅ descargado |
+| **Recursos EIB** (`sites.google.com/view/recursoseib`) | índice de EDA/FDA por nivel y lengua | Google Sites | ✅ accesible |
+| **UGEL Tayacaja** (`gob.pe/institucion/ugeltayacaja`) | oficiales y publicaciones | `gob.pe` | ✅ accesible |
+| **DRE Huancavelica** | banco de fichas de refuerzo (Drive) | `drehuancavelica.gob.pe` | ✅ accesible |
+| Currículo Nacional 2016 | currículo base | `minedu.gob.pe/curriculo/pdf/` | ⚠️ **403 CloudFront** |
+| Repositorio MINEDU | fichas, guías, diccionarios | `repositorio.minedu.gob.pe` | ⚠️ **403 CloudFront** |
+
+> **Trampa:** `minedu.gob.pe` y `repositorio.minedu.gob.pe` devuelven **403 de
+> CloudFront** a `curl` aun con User-Agent de navegador y todos los
+> `Sec-Ch-Ua`. **No es la red: es un WAF.** Los mismos archivos sí bajan
+> por `cdn.www.gob.pe` (que sí sirve) o por los enlaces de Drive del
+> índice EIB.
+
+**Extraído y validado:** `scripts_extraer_quechua.py` → **190 páginas de
+lectura en quechua chanka, 213 640 caracteres**, en
+`corpus_quechua_minedu.json`. Cada página conserva su procedencia
+(archivo + número de página) para poder citarla. Contenido real, por
+ejemplo: *"Kay R imana qillqana maytuqa, kikin llaqta imayna pacha
+qawasqanpi hapipakuspan, kusisqalla llamkaspa yachayniyki…"* y las
+lecturas clave del Currículo (*"Yachay haypana: S aramanta tikrasqa
+mikuykuna llaqta"*, con sus competencias y contenidos).
+
+**Lo que falta para la Fase B:** material de **primaria** (los Rimana
+descargados son de secundaria) — está en el mismo índice EIB, en las
+EDA/FDA por nivel.
+
+---
+
+## 2d. ⚠️ La batería del Plan B tenía la verdad de referencia FALSA
+
+**Este hallazgo corrige una conclusión del plan.** Los 10 pares
+quechua/español estaban "traducidos a mano" y **varios eran incorrectos**.
+Verificados contra Wiktionary en español:
+
+| Quechua | Referencia de la batería | Realidad |
+|---|---|---|
+| `mikhuyanqui` | "Como te lavas las manos" | **`mikhuy` = COMER** |
+| `yachayta` | "Cuantos años tienes" | **`yachay` = SABER** (año = `wata`) |
+| `simita` | "el camino bonito" | **`simi` = BOCA/LENGUA** (camino = `ñan`) |
+| `pachaq` | "una manzana en el mercado" | **`pacha` ≠ manzana** |
+| `wasi`/`puka`/`llaqta` | casa roja / pueblo | ✅ correctos |
+
+**El diccionario manual ganaba porque estaba trucado a mano para encajar
+con esas referencias** (mapeaba `simita → camino` siendo `simi` la nariz).
+Media real del diccionario: **0,483**, no 0,626.
+
+**Plan B re-medido con la referencia corregida**
+(`scripts_medir_plan_b_final.py`, prompt corto para evitar el corte de
+tokens de MiniMax):
+
+| Estrategia | Media | Mínimo | Ventaja sobre el control |
+|---|---|---|---|
+| **B1 — modelo (MiniMax-M2.5-highspeed)** | **0,559** | 0,295 | **+0,272** |
+| A — diccionario manual corregido | 0,483 | 0,176 | +0,195 |
+| C — control, sin traducir | 0,287 | 0,146 | — |
+
+**Tres consecuencias:**
+
+1. **El modelo gana al diccionario.** B1 es la estrategia; el diccionario
+   manual es prueba de concepto, como ya se sospechaba.
+2. **La ventaja real es +0,272, no +0,416.** Casi la mitad del margen
+   medido antes era artefacto de la batería.
+3. **El modelo NO cumple el criterio del plan** (media ≥ 0,60, mín ≥ 0,40):
+   0,559 / 0,295. **Pero el criterio es el que está mal**: la similitud
+   coseno entre dos frases en español mide si se *parecen*, no si la
+   traducción es *correcta*. "Ver un animal joven" puntúa 0,24 frente a
+   "Quiero ver un animal pequeño" siendo una traducción **correcta**.
+   Hace falta un criterio semántico real, o el juicio del hablante (§6.2).
+
+**Regla que sale de aquí:** toda verdad de referencia de una batería debe
+**verificarse contra una fuente externa** antes de usarse como criterio de
+aceptación. `scripts_medir_plan_b2.py` ahora **falla** si una palabra de
+la batería no tiene fuente verificada.
+
+**PITFALL nuevo — MiniMax razonamiento:** `MiniMax-M3` mete su
+razonamiento en `content` entre `<think>` y `</think>`, y con
+`max_completion_tokens` bajo la respuesta sale **vacía**
+(`finish_reason: length`). La primera medición dio 0,322 por leer el
+razonamiento en vez de la respuesta. Con el parser correcto y el prompt
+corto (`"Traduce del quechua (chanka, Peru) al espanol. Solo la
+traduccion."`, `max_completion_tokens: 4096`): 0 respuestas vacías,
+`finish_reason: stop` en todas.
+
+---
+
+## 3. Los hallazgos que cambian el plan
+
+Todos medidos hoy, no heredados. Detalle en `docs/PLAN_RAG_QUECHUA.md` §0.
+
+| # | Hallazgo | Consecuencia |
+|---|---|---|
+| 0.1 | La carpeta anterior **estaba en la papelera**, no borrada | Por eso "la BD no se encontraba" |
+| 0.3 | `paraphrase-multilingual-MiniLM-L12-v2` **no alinea quechua con español**, y el ranking está **invertido** (correcto 0,036 < incorrecto 0,150) | **Fase A bloqueante** |
+| 0.4 | **Piper no tiene voz quechua** (30 idiomas, ninguno quechua) | El robot no puede hablar quechua con Piper |
+| 0.5 | `estado` = **100 % "Respondida"** (52/52) | **La dificultad NO se mide con `estado`** → usar `origen_respuesta`, `ms_stt`, evasivas |
+| 0.6 | `idioma` guarda "Quechua solicitado" (3 filas), no un idioma | **"En qué idioma preguntan más" hoy es imposible** → separar idioma de intención |
+| 0.7 | Corpus de prueba: 4 textos rotos (`actividadThrough`, `laFluid`, `losTankes`, `again`), 1 724 palabras | Corpus demasiado pequeño + texto que hay que arreglar |
+| 0.8 | `IDIOMA_STT = "es"` | El quechua sale mal transcrito antes de llegar a ninguna parte |
+
+---
+
+## 4. Estructura de la carpeta
+
+```
+agentYachayBot/
+├── bd/                    dumps SQL de la base (esquema / datos / completo)
+├── respaldo/
+│   ├── yachaybot_ia.bundle          repo git completo del proyecto viejo
+│   └── yachaybot_ia_no_commiteado/  lo que no llegó a GitHub
+├── CONF_ESP32_ROBOT/      firmware (git propio, 8 commits, Fases 0-3 cerradas)
+├── docs/PLAN_RAG_QUECHUA.md        plan de la fase actual
+├── registros/             binarios buenos + hash + log del monitor
+├── scripts_medir_embeddings.py      batería de pares quechua↔español
+├── scripts_verificar_entorno.py     qué hay instalado
+├── .venv/                 Python 3.14 + fastembed + scikit-learn
+└── ESTADO.md              este archivo
+```
+
+**Falta reconstruir en el servidor:** `almacen/`, `web/`, `conocimiento/`,
+`robot/`, `voz/`, `alembic/`, `server.py`, los tests (182) y los `.bat` de
+Windows. Todo está en `respaldo/`. Ver §4 del plan.
+
+---
+
+## 5. Estado por fase
+
+| Fase | Qué | Estado |
+|---|---|---|
+| **Firmware 0** | baseline, git, portabilidad | ✅ CERRADA (`c5698c0`) |
+| **Firmware 1** | módulos por driver | ✅ CERRADA (`63a167e`) |
+| **Firmware 2** | umbrales de voz + wake word del servidor | ✅ CERRADA (`10fea4f` + `1e67768`) |
+| **Servidor** | reconstruido en esta carpeta, 182 pruebas verdes, 13 rutas | ✅ **ARMA Y VERIFICADO** |
+| **A** | modelo de embeddings que entienda quechua | ❌ **CERRADA SIN SOLUCIÓN** — ningún modelo sirve; se mantiene MiniLM |
+| **B** | corpus curricular bilingüe (es + qu) | ⬜ bloqueada: falta hablante (§6.2) |
+| **C** | quechua en `/talk` (traducir → recuperar → responder) | ⬜ depende de B |
+| **D** | analítica + segunda herramienta del agente | ⬜ mayormente independiente — **puede empezar ya** |
+| **E** | firmware para quechua | ⬜ no hace falta (Piper no tiene voz quechua) |
+
+---
+
+## 6. Decisiones abiertas (Giordan)
+
+| # | Decisión | Estado |
+|---|---|---|
+| 1 | **¿De dónde sale el corpus?** | ✅ **RESUELTO** — material oficial MINEDU (quechua chanka) ya descargado y extraído (§2c). Falta el de **primaria** |
+| 2 | **¿Hay hablante de quechua?** | ⬜ **SIGUE BLOQUEANTE** — y ahora es **más urgente**: sin él no hay forma de validar ni el corpus ni las traducciones (§2d) |
+| 3 | **¿El agente gana `buscar_documentos` + tarea `evaluaciones`?** | ⬜ abierto — recomendado sí |
+| 4 | **¿Se guarda identidad del alumno?** | ✅ **DECIDIDO por Giordan: sí** ("guardaremos la identidad de los alumnos que interactuen"). Es dato de menores: se implementa como **alias anónimo**, no nombre real |
+| 5 | **¿Se guarda el audio?** | ✅ **DECIDIDO por Giordan: no, solo texto.** Ya es el comportamiento actual (`YACHAYBOT_GUARDAR_AUDIO=0` por defecto) |
+| 6 | **¿El robot responde en quechua o solo entiende?** | ⬜ abierto — sin voz Piper quechua, se recomienda entender sí y responder en español |
+| 7 | **¿Se arregla la columna `idioma` aunque cambie lo que dice el informe?** | ⬜ abierto — recomendado sí |
+
+---
+
+## 7. Reglas de trabajo
+
+- **No salir de esta carpeta.** El servidor se rehace aquí.
+- **El ESP32 no se toca** en la fase del RAG. Contrato HTTP intacto.
+- **Verificar con output real**: conteos de la BD, códigos HTTP, suite verde.
+  "Debería funcionar" no es evidencia.
+- **Guardar el estado ANTES de que se agote el contexto** (este archivo).
+- **Una pregunta de diagnóstico pide una RESPUESTA, no código.**
+- Si algo "no funciona" después de reiniciar: **Ctrl+Shift+R primero** (cache).
+
+---
+
+## 8. Cómo retomar
+
+```bash
+cd /home/saminillayuq/Downloads/agentYachayBot
+python3 scripts_verificar_entorno.py     # qué está instalado
+.venv/bin/python scripts_medir_embeddings.py   # Fase A: medir los 3 modelos
+```
+
+- Plan de la fase: `docs/PLAN_RAG_QUECHUA.md`
+- Bitácora del firmware: `CONF_ESP32_ROBOT/ESTADO.md`
+- Respaldo del proyecto viejo: `respaldo/`

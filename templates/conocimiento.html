@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yachaybot | Base de conocimiento</title>
+  <style>
+    :root {
+      --azul: #164e63;
+      --azul-claro: #0891b2;
+      --fondo: #f0f7f9;
+      --texto: #173042;
+      --borde: #d5e4e8;
+      --verde: #15803d;
+      --rojo: #b91c1c;
+      --ambar: #b45309;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--texto);
+      background: var(--fondo);
+      font-family: "Segoe UI", Arial, sans-serif;
+    }
+    header {
+      color: white;
+      padding: 24px clamp(18px, 5vw, 72px);
+      background: linear-gradient(120deg, #164e63, #0e7490);
+      box-shadow: 0 3px 12px rgba(15, 62, 77, .2);
+    }
+    header h1 { margin: 0 0 5px; font-size: clamp(25px, 4vw, 34px); }
+    header p { margin: 0 0 12px; opacity: .9; }
+    header a { color: white; }
+    main { max-width: 1280px; margin: auto; padding: 24px; }
+    .panel {
+      background: white;
+      border: 1px solid var(--borde);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 5px 18px rgba(28, 67, 80, .06);
+    }
+    .filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+    label { display: grid; gap: 6px; font-size: 13px; font-weight: 650; }
+    input, select, button, .boton {
+      min-height: 40px;
+      border-radius: 8px;
+      border: 1px solid #b9cdd3;
+      padding: 8px 12px;
+      background: white;
+      color: var(--texto);
+      font: inherit;
+    }
+    input[type=text] { min-width: 280px; }
+    button, .boton {
+      border-color: var(--azul);
+      background: var(--azul);
+      color: white;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .boton.secundario { background: white; color: var(--azul); }
+    .tarjetas {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .tarjeta {
+      background: white;
+      border: 1px solid var(--borde);
+      border-radius: 13px;
+      padding: 18px;
+      box-shadow: 0 5px 18px rgba(28, 67, 80, .05);
+    }
+    .tarjeta span { color: #59727b; font-size: 13px; }
+    .tarjeta strong { display: block; color: var(--azul); font-size: 28px; margin-top: 5px; }
+    h2 { margin: 0 0 16px; font-size: 20px; }
+    .nota {
+      padding: 13px 15px;
+      border-left: 4px solid var(--azul-claro);
+      background: #ecfeff;
+      border-radius: 7px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .aviso-prueba {
+      border-left: 4px solid var(--ambar);
+      background: #fffbeb;
+      font-size: 14px;
+    }
+    .tabla-contenedor { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid #e5eef0; text-align: left; vertical-align: top; }
+    th { color: #47616a; background: #f7fafb; white-space: nowrap; }
+    tr:hover td { background: #fbfdfe; }
+    .etiqueta {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #075985;
+      white-space: nowrap;
+    }
+    .puntaje {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--azul);
+      white-space: nowrap;
+    }
+    .fragmento {
+      border: 1px solid var(--borde);
+      border-left: 4px solid var(--azul-claro);
+      border-radius: 9px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #fcfefe;
+    }
+    .fragmento header-line { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .fragmento .titulo { font-weight: 700; color: var(--azul); margin-bottom: 4px; }
+    .fragmento .meta { color: #59727b; font-size: 12px; margin-bottom: 8px; }
+    .fragmento .texto { line-height: 1.6; font-size: 14px; }
+    .vacio { color: #6b7f86; text-align: center; padding: 35px; }
+    .vacio strong { color: var(--ambar); display: block; margin-bottom: 8px; }
+    footer { color: #667d85; text-align: center; font-size: 12px; padding: 4px 20px 25px; }
+    @media (max-width: 850px) {
+      .tarjetas { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      main { padding: 14px; }
+      .tarjetas { grid-template-columns: 1fr; }
+      .filtros > * { width: 100%; }
+      input, select, button, .boton { width: 100%; }
+      input[type=text] { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Base de conocimiento</h1>
+    <p>Documentos de apoyo para el agente docente, con búsqueda por significado.</p>
+    <a href="/dashboard?dias=0">Volver al panel</a>
+  </header>
+
+  <main>
+    <section class="panel aviso-prueba">
+      <strong>{{ estado.nombre or 'Corpus de conocimiento' }}</strong>
+      <p>{{ estado.descripcion }}</p>
+      {% if estado.aviso %}
+        <p><strong>Aviso:</strong> {{ estado.aviso }}</p>
+      {% endif %}
+      {% if not estado.embeddings %}
+        <p><strong>Faltan los embeddings.</strong> Ejecuta
+          <code>python -m scripts.generar_embeddings</code> para calcularlos;
+          hasta entonces la búsqueda por significado no funciona.</p>
+      {% endif %}
+    </section>
+
+    <section class="tarjetas">
+      <article class="tarjeta"><span>Documentos</span><strong>{{ estado.documentos }}</strong></article>
+      <article class="tarjeta"><span>Fragmentos</span><strong>{{ estado.fragmentos }}</strong></article>
+      <article class="tarjeta"><span>Dimensiones del vector</span><strong>{{ estado.dimensiones or '—' }}</strong></article>
+      <article class="tarjeta"><span>Áreas curriculares</span><strong>{{ estado.areas|length }}</strong></article>
+    </section>
+
+    <section class="panel">
+      <h2>Buscar en el corpus</h2>
+      <form class="filtros" method="get" action="{{ url_for('conocimiento') }}">
+        <label>Consulta
+          <input type="text" name="q" value="{{ consulta }}"
+                 placeholder="cuánto cuesta el kilogramo de papa">
+        </label>
+        <label>Área
+          <select name="area">
+            <option value="">Todas</option>
+            {% for valor in areas %}
+              <option value="{{ valor }}" {% if valor == area %}selected{% endif %}>{{ valor }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Grado
+          <select name="grado">
+            <option value="">Todos</option>
+            {% for valor in grados %}
+              <option value="{{ valor }}" {% if valor == grado %}selected{% endif %}>{{ valor }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Método
+          <select name="metodo">
+            <option value="" {% if not usar_tfidf %}selected{% endif %}>Embeddings (semántico)</option>
+            <option value="tfidf" {% if usar_tfidf %}selected{% endif %}>TF-IDF (palabras literales)</option>
+          </select>
+        </label>
+        <button type="submit">Buscar</button>
+      </form>
+      <p class="nota">
+        La búsqueda por embeddings encuentra documentos que <strong>no
+        comparten ninguna palabra</strong> con la consulta: entiende que
+        «cuánto cuesta la papa» y «fracciones del mercado» se parecen.
+        TF-IDF solo ve palabras literales: es la línea base de la
+        Semana 10 y sirve para comparar.
+      </p>
+    </section>
+
+    {% if consulta %}
+    <section class="panel">
+      <h2>
+        {% if resultados %}
+          {{ resultados|length }} fragmento(s) para «{{ consulta }}»
+        {% else %}
+          Sin resultados para «{{ consulta }}»
+        {% endif %}
+      </h2>
+      {% if resultados %}
+        {% for resultado in resultados %}
+          <article class="fragmento">
+            <div class="header-line">
+              <div class="titulo">{{ resultado.titulo }}</div>
+              <div class="puntaje">{{ '%.3f'|format(resultado.puntaje) }}</div>
+            </div>
+            <div class="meta">
+              <span class="etiqueta">{{ resultado.referencia }}</span>
+              <span class="etiqueta">{{ resultado.area }}</span>
+              <span class="etiqueta">{{ resultado.grado }}</span>
+              <span class="etiqueta">{{ resultado.tema }}</span>
+              &middot; {{ resultado.fuente }}
+            </div>
+            <div class="texto">{{ resultado.texto }}</div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="vacio">
+          <strong>Nada coincide con esa consulta.</strong>
+          {% if not estado.embeddings %}
+            Los embeddings aún no están calculados: la búsqueda semántica
+            no puede ejecutarse. Usa TF-IDF o calcula los embeddings.
+          {% else %}
+            Prueba con otras palabras o quita los filtros de área y grado.
+          {% endif %}
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="panel">
+      <h2>Inventario de documentos</h2>
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Título</th><th>Área</th><th>Grado</th>
+              <th>Tema</th><th>Fragmentos</th><th>Palabras</th><th>Fuente</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in inventario %}
+              <tr>
+                <td>{{ fila.id }}</td>
+                <td>{{ fila.titulo }}</td>
+                <td>{{ fila.area }}</td>
+                <td>{{ fila.grado }}</td>
+                <td>{{ fila.tema }}</td>
+                <td>{{ fila.fragmentos }}</td>
+                <td>{{ fila.palabras }}</td>
+                <td>{{ fila.fuente }}</td>
+              </tr>
+            {% else %}
+              <tr><td class="vacio" colspan="8">El corpus todavía no tiene documentos.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer>Yachaybot · Base de conocimiento con búsqueda semántica</footer>
+</body>
+</html>

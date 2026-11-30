@@ -1,0 +1,58 @@
+# Credenciales (nunca se versionan)
+clave.txt
+*.key
+*.pem
+.env
+
+# Datos locales y artefactos regenerables
+datos/
+voces/
+respuesta.wav
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Entorno virtual
+.venv/
+venv/
+env/
+
+# Material del corpus: pesado y descargable
+# Los PDF oficiales del MINEDU son 198 MB. Se regeneran con
+# `scripts_extraer_quechua.py`; las URLs estan en docs/PLAN_RAG_QUECHUA.md.
+fuentes_corpus/
+
+# Respaldo del proyecto anterior: ya esta en git y en el bundle
+respaldo/
+
+# Firmware: tiene su propio repositorio git
+# Los commits del firmware NO se mezclan con los del servidor.
+# Se sube como submódulo o aparte; mientras tanto queda fuera.
+CONF_ESP32_ROBOT/
+
+# Binarios y artefactos de compilacion
+build/
+*.bin
+*.elf
+*.map
+*.o
+
+# EXCEPCION: los tres binarios "conocidos como buenos" del ESP32 son el
+# seguro de vida si el firmware se rompe y no hay hardware a mano. El
+# firmware los excluye (su .gitignore), asi que se guardan aqui, en el
+# repositorio del servidor, con su registro de hashes.
+!registros/ultimo_bin_conocido_bueno_v11.bin
+!registros/ultimo_bootloader_v11.bin
+!registros/ultimo_partition_v11.bin
+
+# Documentos de trabajo transitorios (PRD y tablero se borran al cerrar el hito)
+.hermes/
+
+# Referencia externa: transcripcion del taller de Matt Pocock (no es codigo del proyecto)
+matt/
+
+# Sistema
+.DS_Store
+Thumbs.db
+Desktop.ini

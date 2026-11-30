@@ -1,0 +1,31 @@
+{
+  "modelo_traduccion": "MiniMax-M3",
+  "modelo_embeddings": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "resultados": {
+    "B1_modelo": {
+      "media": 0.40696572959423066,
+      "min": 0.23508217930793762
+    },
+    "A_diccionario": {
+      "media": 0.6257314756512642,
+      "min": 0.23297397792339325
+    },
+    "C_sin_traducir": {
+      "media": 0.20978995338082312,
+      "min": 0.10038801282644272
+    }
+  },
+  "traducciones": {
+    "Imayna mikhuyanqui": "¿Cómo comes?",
+    "Haynata llaqtanchik": "",
+    "Imayna yachaqkunata qhawayki": "¿Cómo ves a los estudiantes?",
+    "Maypi llapan llamrachiyki": "",
+    "Kaypi pachaq mikhuyani": "Aquí cocino y como.",
+    "Imayna yachayta sinqiranchik": "",
+    "Allinllachu simita qhaway": "",
+    "Huchuy uywa rikuni": "Ver una cabeza pequeña",
+    "Puka wasi rikuni": "Veo una casa roja.",
+    "Yachay qhawayta munani": "Quiero saber cómo se ve."
+  },
+  "fallos": []
+}

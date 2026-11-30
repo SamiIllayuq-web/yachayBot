@@ -1,0 +1,966 @@
+Command: C:\Espressif\tools\python\v6.0.2\venv\Scripts\python.exe C:\esp\v6.0.2\esp-idf\tools/idf_monitor.py -p COM3 -b 115200 --toolchain-prefix xtensa-esp32s3-elf- --target esp32s3 --revision 0 C:\Users\RIPLEY\sample_project\build\esp32s3_ili9488_test.elf C:\Users\RIPLEY\sample_project\build\bootloader\bootloader.elf --force-color -m 'C:\Espressif\tools\python\v6.0.2\venv\Scripts\python.exe' 'C:\esp\v6.0.2\esp-idf\tools\idf.py' '-p' 'COM3'
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x28 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x14f0
+load:0x403c8700,len:0xda0
+load:0x403cb700,len:0x2f54
+entry 0x403c8908
+[0;32mI (24) boot: ESP-IDF v6.0.2 2nd stage bootloader[0m
+[0;32mI (25) boot: compile time Nov 16 2026 00:36:21[0m
+[0;32mI (25) boot: Multicore bootloader[0m
+[0;32mI (25) boot: chip revision: v0.2[0m
+[0;32mI (28) boot: efuse block revision: v1.3[0m
+[0;32mI (31) boot.esp32s3: Boot SPI Speed : 80MHz[0m
+[0;32mI (35) boot.esp32s3: SPI Mode       : DIO[0m
+[0;32mI (39) boot.esp32s3: SPI Flash Size : 16MB[0m
+[0;32mI (43) boot: Enabling RNG early entropy source...[0m
+[0;32mI (47) boot: Partition Table:[0m
+[0;32mI (50) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000[0m
+[0;32mI (69) boot:  2 factory          factory app      00 00 00010000 00177000[0m
+[0;32mI (76) boot: End of partition table[0m
+[0;32mI (79) esp_image: segment 0: paddr=00010020 vaddr=3c0b0020 size=24830h (149552) map[0m
+[0;32mI (114) esp_image: segment 1: paddr=00034858 vaddr=3fc9bf00 size=05754h ( 22356) load[0m
+[0;32mI (119) esp_image: segment 2: paddr=00039fb4 vaddr=40374000 size=06064h ( 24676) load[0m
+[0;32mI (125) esp_image: segment 3: paddr=00040020 vaddr=42000020 size=abc64h (703588) map[0m
+[0;32mI (254) esp_image: segment 4: paddr=000ebc8c vaddr=4037a064 size=11db4h ( 73140) load[0m
+[0;32mI (271) esp_image: segment 5: paddr=000fda48 vaddr=50000000 size=00024h (    36) load[0m
+[0;32mI (281) boot: Loaded app from partition at offset 0x10000[0m
+[0;32mI (281) boot: Disabling RNG early entropy source...[0m
+[0;32mI (291) octal_psram: vendor id    : 0x0d (AP)[0m
+[0;32mI (291) octal_psram: dev id       : 0x02 (generation 3)[0m
+[0;32mI (292) octal_psram: density      : 0x03 (64 Mbit)[0m
+[0;32mI (294) octal_psram: good-die     : 0x01 (Pass)[0m
+[0;32mI (298) octal_psram: Latency      : 0x01 (Fixed)[0m
+[0;32mI (302) octal_psram: VCC          : 0x01 (3V)[0m
+[0;32mI (306) octal_psram: SRF          : 0x01 (Fast Refresh)[0m
+[0;32mI (311) octal_psram: BurstType    : 0x01 (Hybrid Wrap)[0m
+[0;32mI (316) octal_psram: BurstLen     : 0x01 (32 Byte)[0m
+[0;32mI (321) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)[0m
+[0;32mI (326) octal_psram: DriveStrength: 0x00 (1/1)[0m
+[0;32mI (330) MSPI Timing: Enter psram timing tuning[0m
+[0;32mI (335) esp_psram: Found 8MB PSRAM device[0m
+[0;32mI (338) esp_psram: Speed: 80MHz[0m
+[0;32mI (341) cpu_start: Multicore app[0m
+[0;32mI (776) esp_psram: SPI SRAM memory test OK[0m
+[0;32mI (785) cpu_start: GPIO 44 and 43 are used as console UART I/O pins[0m
+[0;32mI (785) cpu_start: Pro cpu start user code[0m
+[0;32mI (785) cpu_start: cpu freq: 240000000 Hz[0m
+[0;32mI (787) app_init: Application information:[0m
+[0;32mI (791) app_init: Project name:     esp32s3_ili9488_test[0m
+[0;32mI (796) app_init: App version:      1[0m
+[0;32mI (799) app_init: Compile time:     Nov 16 2026 00:35:41[0m
+[0;32mI (804) app_init: ELF file SHA256:  25f241313...[0m
+[0;32mI (809) app_init: ESP-IDF:          v6.0.2[0m
+[0;32mI (812) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (816) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (820) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (824) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (830) heap_init: At 3FCA84E0 len 00041230 (260 KiB): RAM[0m
+[0;32mI (836) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM[0m
+[0;32mI (841) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM[0m
+[0;32mI (846) heap_init: At 600FE000 len 00001FE8 (7 KiB): RTCRAM[0m
+[0;32mI (851) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator[0m
+[0;32mI (858) spi_flash: detected chip: generic[0m
+[0;32mI (861) spi_flash: flash io: dio[0m
+[0;32mI (865) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (871) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (878) main_task: Started on CPU0[0m
+[0;32mI (898) esp_psram: Reserving pool of 32K of internal memory for DMA/internal allocations[0m
+[0;32mI (898) main_task: Calling app_main()[0m
+[0;32mI (1428) ROBOT_EYES: Fondo negro...[0m
+[0;32mI (1638) ROBOT_EYES: Modo dormido por voz: dibujando ojos cerrados...[0m
+[0;33mW (1718) ROBOT_EYES: HC-SR04 desactivado: el despertar se realiza por microfono[0m
+[0;32mI (1718) ROBOT_EYES: Servo PAN activo (GPIO6), centro=90 grados[0m
+[0;32mI (1718) ROBOT_EYES: Movimiento expresivo durante la voz: +/- 10 grados[0m
+[0;32mI (1728) ROBOT_EYES: Barrido direccional desactivado: HC-SR04 fijo en el cuerpo[0m
+[0;32mI (1738) ROBOT_EYES: Microfono INMP441 activo (BCLK=GPIO13, WS=GPIO14, SD=GPIO17)[0m
+[0;32mI (1748) ROBOT_EYES: Parlante MAX98357A activo (BCLK=GPIO1, LRC=GPIO2, DIN=GPIO18)[0m
+[0;32mI (1768) pp: pp rom version: e7ae62f[0m
+[0;32mI (1768) net80211: net80211 rom version: e7ae62f[0m
+[0;32mI (1778) wifi:wifi driver task: 3fcb8000, prio:23, stack:6656, core=0[0m
+[0;32mI (1778) wifi:wifi firmware version: 00ad238[0m
+[0;32mI (1778) wifi:wifi certification version: v7.0[0m
+[0;32mI (1778) wifi:config NVS flash: enabled[0m
+[0;32mI (1778) wifi:config nano formatting: disabled[0m
+[0;32mI (1788) wifi:Init data frame dynamic rx buffer num: 64[0m
+[0;32mI (1788) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (1798) wifi:Init management short buffer num: 32[0m
+[0;32mI (1798) wifi:Init dynamic tx buffer num: 64[0m
+[0;32mI (1808) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (1808) wifi:Init static rx buffer size: 1600[0m
+[0;32mI (1808) wifi:Init static rx buffer num: 16[0m
+[0;32mI (1818) wifi:Init dynamic rx buffer num: 64[0m
+[0;32mI (1818) wifi_init: rx ba win: 16[0m
+[0;32mI (1828) wifi_init: accept mbox: 6[0m
+[0;32mI (1828) wifi_init: tcpip mbox: 32[0m
+[0;32mI (1828) wifi_init: udp mbox: 6[0m
+[0;32mI (1828) wifi_init: tcp mbox: 32[0m
+[0;32mI (1838) wifi_init: tcp tx win: 5760[0m
+[0;32mI (1838) wifi_init: tcp rx win: 32768[0m
+[0;32mI (1838) wifi_init: tcp mss: 1440[0m
+[0;32mI (1848) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (1848) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;33mW (1858) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2[0m
+[0;32mI (1898) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10[0m
+[0;32mI (1928) wifi:mode : sta (94:a9:90:27:37:20)[0m
+[0;32mI (1928) wifi:enable tsf[0m
+[0;32mI (1938) wifi:Set ps type: 0, coexist: 0[0m
+
+[0;32mI (1938) ROBOT_EYES: WiFi: conectando a "EDUARDO"...[0m
+[0;32mI (1938) ROBOT_EYES: Respuesta de voz: 30 s en PSRAM[0m
+[0;32mI (1938) ROBOT_EYES: WiFi: esperando conexion (hasta 25 s)...[0m
+[0;32mI (2608) wifi:new:<6,2>, old:<1,0>, ap:<255,255>, sta:<6,2>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (2608) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (2608) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (2618) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (2718) wifi:connected with EDUARDO, aid = 6, channel 6, 40D, bssid = fc:2e:19:0e:e4:b6[0m
+[0;32mI (2728) wifi:security: WPA2-PSK, phy: bgn, rssi: -70, cipher(pairwise:0x3, group:0x1), pmf:0[0m
+[0;32mI (2738) wifi:pm start, type: 0[0m
+
+[0;32mI (2738) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (2738) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000[0m
+[0;32mI (2748) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;32mI (2948) wifi:<ba-add>idx:0 (ifx:0, fc:2e:19:0e:e4:b6), tid:0, ssn:1, winSize:64[0m
+[0;32mI (4068) esp_netif_handlers: sta ip: 192.168.1.10, mask: 255.255.255.0, gw: 192.168.1.1[0m
+[0;32mI (4068) ROBOT_EYES: WiFi conectado. IP del robot: 192.168.1.10[0m
+[0;32mI (4068) ROBOT_EYES: Asistente: OJOS CERRADOS. Di Yachaybot para despertar.[0m
+[0;32mI (4078) ROBOT_EYES: MODO DORMIDO POR VOZ: ojos cerrados; di Yachaybot para abrirlos[0m
+[0;32mI (4948) ROBOT_EYES: Voz: fondo=15.6 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (5908) ROBOT_EYES: Voz: fondo=14.2 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (6868) ROBOT_EYES: Voz: fondo=12.2 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (7508) ROBOT_EYES: Voz: GRABANDO (nivel 185, umbral 160)[0m
+[0;32mI (11468) ROBOT_EYES: Voz: fin 4.22 s, pico=1110, promedio=129[0m
+[0;32mI (13248) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (13558) ROBOT_EYES: Voz: fondo=16.3 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (14518) ROBOT_EYES: Voz: fondo=13.8 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (15478) ROBOT_EYES: Voz: fondo=22.1 nivel=207 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (15478) ROBOT_EYES: Voz: GRABANDO (nivel 207, umbral 160)[0m
+[0;32mI (16498) ROBOT_EYES: Voz: fin 1.31 s, pico=1128, promedio=145[0m
+[0;32mI (17888) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (17938) ROBOT_EYES: Voz: GRABANDO (nivel 162, umbral 160)[0m
+[0;32mI (18358) ROBOT_EYES: Voz: fin 0.48 s, pico=588, promedio=69[0m
+[0;32mI (18358) ROBOT_EYES: Voz: audio corto o debil; se ignora[0m
+[0;32mI (19268) ROBOT_EYES: Voz: fondo=19.4 nivel=36 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (20228) ROBOT_EYES: Voz: fondo=32.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (21188) ROBOT_EYES: Voz: fondo=23.8 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (22148) ROBOT_EYES: Voz: fondo=19.0 nivel=40 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (23108) ROBOT_EYES: Voz: fondo=17.1 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (24068) ROBOT_EYES: Voz: fondo=17.0 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (25028) ROBOT_EYES: Voz: fondo=15.3 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (25988) ROBOT_EYES: Voz: fondo=15.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (26948) ROBOT_EYES: Voz: fondo=14.8 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (27308) ROBOT_EYES: Voz: GRABANDO (nivel 221, umbral 160)[0m
+[0;32mI (28248) ROBOT_EYES: Voz: fin 1.21 s, pico=1332, promedio=134[0m
+[0;32mI (29808) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (30398) ROBOT_EYES: Voz: fondo=17.4 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (31298) ROBOT_EYES: Voz: GRABANDO (nivel 224, umbral 160)[0m
+[0;32mI (34188) ROBOT_EYES: Voz: fin 3.16 s, pico=1308, promedio=172[0m
+[0;32mI (36268) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (36308) ROBOT_EYES: Voz: fondo=25.0 nivel=70 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (36568) ROBOT_EYES: Voz: GRABANDO (nivel 207, umbral 160)[0m
+[0;32mI (41318) ROBOT_EYES: Voz: fin 5.00 s, pico=1206, promedio=194[0m
+[0;32mI (54928) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (55018) ROBOT_EYES: Voz: GRABANDO (nivel 223, umbral 160)[0m
+[0;32mI (56748) ROBOT_EYES: Voz: fin 1.82 s, pico=1260, promedio=186[0m
+[0;32mI (58828) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (59368) ROBOT_EYES: Voz: GRABANDO (nivel 266, umbral 160)[0m
+[0;32mI (60238) ROBOT_EYES: Voz: fin 1.15 s, pico=1254, promedio=135[0m
+[0;32mI (60688) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (60748) ROBOT_EYES: Voz: fondo=40.5 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (61708) ROBOT_EYES: Voz: fondo=31.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (62668) ROBOT_EYES: Voz: fondo=25.8 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (63628) ROBOT_EYES: Voz: fondo=21.3 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (64588) ROBOT_EYES: Voz: fondo=17.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (65548) ROBOT_EYES: Voz: fondo=21.1 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (66508) ROBOT_EYES: Voz: fondo=17.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (67468) ROBOT_EYES: Voz: fondo=15.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (68428) ROBOT_EYES: Voz: fondo=13.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (69388) ROBOT_EYES: Voz: fondo=14.6 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (70118) ROBOT_EYES: Voz: GRABANDO (nivel 215, umbral 160)[0m
+[0;32mI (72978) ROBOT_EYES: Voz: fin 3.13 s, pico=1266, promedio=148[0m
+[0;32mI (79258) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (79468) ROBOT_EYES: Voz: fondo=14.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (80428) ROBOT_EYES: Voz: fondo=12.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (81388) ROBOT_EYES: Voz: fondo=12.9 nivel=25 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (82348) ROBOT_EYES: Voz: fondo=14.1 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (83308) ROBOT_EYES: Voz: fondo=14.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (83968) ROBOT_EYES: Voz: GRABANDO (nivel 185, umbral 160)[0m
+[0;32mI (84838) ROBOT_EYES: Voz: fin 1.15 s, pico=1524, promedio=127[0m
+[0;32mI (86268) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (86548) ROBOT_EYES: Voz: fondo=20.3 nivel=23 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (87508) ROBOT_EYES: Voz: fondo=17.7 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (88468) ROBOT_EYES: Voz: fondo=16.4 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (89428) ROBOT_EYES: Voz: fondo=14.6 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (89678) ROBOT_EYES: Voz: GRABANDO (nivel 196, umbral 160)[0m
+[0;32mI (90228) ROBOT_EYES: Voz: fin 0.83 s, pico=1242, promedio=74[0m
+[0;32mI (94818) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (95348) ROBOT_EYES: Voz: GRABANDO (nivel 196, umbral 160)[0m
+[0;32mI (95808) ROBOT_EYES: Voz: fin 0.73 s, pico=768, promedio=47[0m
+[0;32mI (96128) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (96268) ROBOT_EYES: Voz: fondo=16.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (97228) ROBOT_EYES: Voz: fondo=14.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (98188) ROBOT_EYES: Voz: fondo=13.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (99148) ROBOT_EYES: Voz: fondo=13.4 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (100108) ROBOT_EYES: Voz: fondo=18.1 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (101068) ROBOT_EYES: Voz: fondo=17.6 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (101288) ROBOT_EYES: Voz: GRABANDO (nivel 212, umbral 160)[0m
+[0;32mI (106048) ROBOT_EYES: Voz: fin 5.00 s, pico=1374, promedio=197[0m
+[0;32mI (121548) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (122278) ROBOT_EYES: Voz: fondo=19.4 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (123238) ROBOT_EYES: Voz: fondo=17.6 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (124198) ROBOT_EYES: Voz: fondo=17.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (125158) ROBOT_EYES: Voz: fondo=15.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (126118) ROBOT_EYES: Voz: fondo=13.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (127078) ROBOT_EYES: Voz: fondo=14.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (128038) ROBOT_EYES: Voz: fondo=13.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (128998) ROBOT_EYES: Voz: fondo=14.4 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (129958) ROBOT_EYES: Voz: fondo=14.9 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (130918) ROBOT_EYES: Voz: fondo=13.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (131818) ROBOT_EYES: Voz: GRABANDO (nivel 180, umbral 160)[0m
+[0;32mI (133608) ROBOT_EYES: Voz: fin 2.07 s, pico=1104, promedio=160[0m
+[0;32mI (134478) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (134528) ROBOT_EYES: Voz: fondo=35.6 nivel=90 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (134558) ROBOT_EYES: Voz: GRABANDO (nivel 316, umbral 160)[0m
+[0;32mI (135008) ROBOT_EYES: Voz: fin 0.54 s, pico=1044, promedio=97[0m
+[0;32mI (135348) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (135398) ROBOT_EYES: Voz: GRABANDO (nivel 517, umbral 160)[0m
+[0;32mI (137778) ROBOT_EYES: Voz: fin 2.43 s, pico=2658, promedio=262[0m
+[0;32mI (146008) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (146858) ROBOT_EYES: Voz: fondo=28.7 nivel=42 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (147478) ROBOT_EYES: Voz: GRABANDO (nivel 162, umbral 160)[0m
+[0;32mI (149038) ROBOT_EYES: Voz: fin 1.85 s, pico=804, promedio=70[0m
+[0;32mI (155848) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (156188) ROBOT_EYES: Voz: fondo=27.1 nivel=67 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (157148) ROBOT_EYES: Voz: fondo=21.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (158108) ROBOT_EYES: Voz: fondo=17.4 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (159068) ROBOT_EYES: Voz: fondo=20.6 nivel=28 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (159128) ROBOT_EYES: Voz: GRABANDO (nivel 259, umbral 160)[0m
+[0;32mI (160938) ROBOT_EYES: Voz: fin 2.07 s, pico=4524, promedio=487[0m
+[0;32mI (165408) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (166288) ROBOT_EYES: Voz: fondo=19.1 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (167248) ROBOT_EYES: Voz: fondo=16.1 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (168208) ROBOT_EYES: Voz: fondo=13.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (169168) ROBOT_EYES: Voz: fondo=13.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (170128) ROBOT_EYES: Voz: fondo=14.1 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (171088) ROBOT_EYES: Voz: fondo=13.5 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (172048) ROBOT_EYES: Voz: fondo=13.2 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (173008) ROBOT_EYES: Voz: fondo=13.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (173968) ROBOT_EYES: Voz: fondo=12.4 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (174928) ROBOT_EYES: Voz: fondo=11.6 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (175888) ROBOT_EYES: Voz: fondo=11.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (176848) ROBOT_EYES: Voz: fondo=12.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (177808) ROBOT_EYES: Voz: fondo=11.6 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (178768) ROBOT_EYES: Voz: fondo=15.1 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (179728) ROBOT_EYES: Voz: fondo=14.3 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (180688) ROBOT_EYES: Voz: fondo=12.9 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (181648) ROBOT_EYES: Voz: fondo=12.4 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (182608) ROBOT_EYES: Voz: fondo=13.4 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (183568) ROBOT_EYES: Voz: fondo=16.0 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (184468) ROBOT_EYES: Voz: GRABANDO (nivel 234, umbral 160)[0m
+[0;32mI (185568) ROBOT_EYES: Voz: fin 1.37 s, pico=6072, promedio=303[0m
+[0;32mI (194748) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (194798) ROBOT_EYES: Voz: fondo=20.2 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (195758) ROBOT_EYES: Voz: fondo=16.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (196718) ROBOT_EYES: Voz: fondo=14.0 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (197678) ROBOT_EYES: Voz: fondo=12.4 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (198638) ROBOT_EYES: Voz: fondo=11.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (199598) ROBOT_EYES: Voz: fondo=11.9 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (200558) ROBOT_EYES: Voz: fondo=13.3 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (201518) ROBOT_EYES: Voz: fondo=12.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (202478) ROBOT_EYES: Voz: fondo=15.1 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (203438) ROBOT_EYES: Voz: fondo=14.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (203828) ROBOT_EYES: Voz: GRABANDO (nivel 208, umbral 160)[0m
+[0;32mI (204948) ROBOT_EYES: Voz: fin 1.40 s, pico=3780, promedio=232[0m
+[0;32mI (211048) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (211618) ROBOT_EYES: Voz: fondo=14.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (212578) ROBOT_EYES: Voz: fondo=13.3 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (213538) ROBOT_EYES: Voz: fondo=12.6 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (214498) ROBOT_EYES: Voz: fondo=17.0 nivel=183 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (214498) ROBOT_EYES: Voz: GRABANDO (nivel 183, umbral 160)[0m
+[0;32mI (215568) ROBOT_EYES: Voz: fin 1.34 s, pico=1818, promedio=188[0m
+[0;32mI (220298) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (221258) ROBOT_EYES: Voz: fondo=14.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (222218) ROBOT_EYES: Voz: fondo=12.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (223178) ROBOT_EYES: Voz: fondo=14.3 nivel=42 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (223628) ROBOT_EYES: Voz: GRABANDO (nivel 980, umbral 160)[0m
+[0;32mI (224268) ROBOT_EYES: Voz: fin 0.92 s, pico=7680, promedio=224[0m
+[0;32mI (234778) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (235288) ROBOT_EYES: Voz: fondo=15.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (236248) ROBOT_EYES: Voz: fondo=14.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (237208) ROBOT_EYES: Voz: fondo=15.2 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (238168) ROBOT_EYES: Voz: fondo=14.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (239128) ROBOT_EYES: Voz: fondo=12.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (240088) ROBOT_EYES: Voz: fondo=11.8 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (241048) ROBOT_EYES: Voz: fondo=11.8 nivel=6 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (242008) ROBOT_EYES: Voz: fondo=12.6 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (242968) ROBOT_EYES: Voz: fondo=12.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (243928) ROBOT_EYES: Voz: fondo=11.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (244888) ROBOT_EYES: Voz: fondo=14.1 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (245848) ROBOT_EYES: Voz: fondo=16.0 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (246808) ROBOT_EYES: Voz: fondo=15.2 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (247768) ROBOT_EYES: Voz: fondo=15.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (248728) ROBOT_EYES: Voz: fondo=17.1 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (248788) ROBOT_EYES: Voz: GRABANDO (nivel 316, umbral 160)[0m
+[0;32mI (249918) ROBOT_EYES: Voz: fin 1.40 s, pico=5262, promedio=247[0m
+[0;32mI (250378) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (251248) ROBOT_EYES: Voz: fondo=15.8 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (252208) ROBOT_EYES: Voz: fondo=13.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (253168) ROBOT_EYES: Voz: fondo=13.2 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (253328) ROBOT_EYES: Voz: GRABANDO (nivel 222, umbral 160)[0m
+[0;32mI (254718) ROBOT_EYES: Voz: fin 1.66 s, pico=13356, promedio=747[0m
+[0;32mI (261478) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (262268) ROBOT_EYES: Voz: fondo=15.5 nivel=28 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (263228) ROBOT_EYES: Voz: fondo=17.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (264188) ROBOT_EYES: Voz: fondo=14.5 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (265148) ROBOT_EYES: Voz: fondo=15.0 nivel=30 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (266108) ROBOT_EYES: Voz: fondo=14.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (266528) ROBOT_EYES: Voz: GRABANDO (nivel 175, umbral 160)[0m
+[0;32mI (267718) ROBOT_EYES: Voz: fin 1.47 s, pico=8244, promedio=490[0m
+[0;32mI (268118) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (268658) ROBOT_EYES: Voz: fondo=15.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (269618) ROBOT_EYES: Voz: fondo=14.7 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (270578) ROBOT_EYES: Voz: fondo=12.7 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (271538) ROBOT_EYES: Voz: fondo=12.5 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (271628) ROBOT_EYES: Voz: GRABANDO (nivel 217, umbral 160)[0m
+[0;32mI (272898) ROBOT_EYES: Voz: fin 1.53 s, pico=4800, promedio=265[0m
+[0;32mI (281778) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (282628) ROBOT_EYES: Voz: fondo=13.3 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (283588) ROBOT_EYES: Voz: fondo=18.3 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (284548) ROBOT_EYES: Voz: fondo=18.7 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (285328) ROBOT_EYES: Voz: GRABANDO (nivel 207, umbral 160)[0m
+[0;32mI (287598) ROBOT_EYES: Voz: fin 2.55 s, pico=2310, promedio=130[0m
+[0;32mI (292628) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (292808) ROBOT_EYES: Voz: fondo=43.4 nivel=35 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (293768) ROBOT_EYES: Voz: fondo=52.5 nivel=11 umbral=167 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (294728) ROBOT_EYES: Voz: fondo=35.5 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (295688) ROBOT_EYES: Voz: fondo=25.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (296648) ROBOT_EYES: Voz: fondo=18.3 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (297608) ROBOT_EYES: Voz: fondo=15.6 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (298568) ROBOT_EYES: Voz: fondo=14.0 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (299528) ROBOT_EYES: Voz: fondo=17.2 nivel=41 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (300488) ROBOT_EYES: Voz: fondo=21.2 nivel=26 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (301448) ROBOT_EYES: Voz: fondo=20.0 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (302408) ROBOT_EYES: Voz: fondo=16.8 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (303368) ROBOT_EYES: Voz: fondo=14.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (304328) ROBOT_EYES: Voz: fondo=15.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (305288) ROBOT_EYES: Voz: fondo=16.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (306248) ROBOT_EYES: Voz: fondo=17.1 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (307208) ROBOT_EYES: Voz: fondo=16.0 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (308168) ROBOT_EYES: Voz: fondo=14.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (309128) ROBOT_EYES: Voz: fondo=16.1 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (310088) ROBOT_EYES: Voz: fondo=16.7 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (311048) ROBOT_EYES: Voz: fondo=14.4 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (311968) ROBOT_EYES: Voz: GRABANDO (nivel 236, umbral 160)[0m
+[0;32mI (313938) ROBOT_EYES: Voz: fin 2.23 s, pico=4074, promedio=323[0m
+[0;32mI (318958) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (318988) ROBOT_EYES: Voz: fondo=24.3 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (319948) ROBOT_EYES: Voz: fondo=21.2 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (320908) ROBOT_EYES: Voz: fondo=16.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (321868) ROBOT_EYES: Voz: fondo=15.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (322828) ROBOT_EYES: Voz: fondo=17.0 nivel=42 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (322988) ROBOT_EYES: Voz: GRABANDO (nivel 168, umbral 160)[0m
+[0;32mI (324208) ROBOT_EYES: Voz: fin 1.50 s, pico=2010, promedio=155[0m
+[0;32mI (327378) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (328168) ROBOT_EYES: Voz: fondo=15.6 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (329128) ROBOT_EYES: Voz: fondo=13.9 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (330088) ROBOT_EYES: Voz: fondo=12.8 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (331048) ROBOT_EYES: Voz: fondo=12.7 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (332008) ROBOT_EYES: Voz: fondo=18.1 nivel=221 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (332008) ROBOT_EYES: Voz: GRABANDO (nivel 221, umbral 160)[0m
+[0;32mI (332878) ROBOT_EYES: Voz: fin 1.15 s, pico=2820, promedio=176[0m
+[0;32mI (337348) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (338308) ROBOT_EYES: Voz: fondo=14.7 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (339268) ROBOT_EYES: Voz: fondo=14.3 nivel=23 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (340228) ROBOT_EYES: Voz: fondo=17.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (341188) ROBOT_EYES: Voz: fondo=15.3 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (341698) ROBOT_EYES: Voz: GRABANDO (nivel 167, umbral 160)[0m
+[0;32mI (342598) ROBOT_EYES: Voz: fin 1.18 s, pico=1854, promedio=143[0m
+[0;32mI (345858) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (346298) ROBOT_EYES: Voz: fondo=14.7 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (347258) ROBOT_EYES: Voz: fondo=13.0 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (348218) ROBOT_EYES: Voz: fondo=12.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (349178) ROBOT_EYES: Voz: fondo=13.1 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (349588) ROBOT_EYES: Voz: GRABANDO (nivel 224, umbral 160)[0m
+[0;32mI (350658) ROBOT_EYES: Voz: fin 1.34 s, pico=1704, promedio=169[0m
+[0;32mI (355898) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (356438) ROBOT_EYES: Voz: fondo=15.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (357398) ROBOT_EYES: Voz: fondo=14.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (358358) ROBOT_EYES: Voz: fondo=13.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (359318) ROBOT_EYES: Voz: fondo=12.9 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (360278) ROBOT_EYES: Voz: fondo=13.8 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (361238) ROBOT_EYES: Voz: fondo=18.0 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (362198) ROBOT_EYES: Voz: fondo=16.5 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (363158) ROBOT_EYES: Voz: fondo=15.4 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (364118) ROBOT_EYES: Voz: fondo=15.9 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (365078) ROBOT_EYES: Voz: fondo=14.0 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (366038) ROBOT_EYES: Voz: fondo=12.7 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (366998) ROBOT_EYES: Voz: fondo=12.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (367958) ROBOT_EYES: Voz: fondo=13.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (368918) ROBOT_EYES: Voz: fondo=14.3 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (369878) ROBOT_EYES: Voz: fondo=13.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (370808) ROBOT_EYES: Voz: GRABANDO (nivel 176, umbral 160)[0m
+[0;32mI (372258) ROBOT_EYES: Voz: fin 1.72 s, pico=1230, promedio=164[0m
+[0;32mI (375498) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (375518) ROBOT_EYES: Voz: fondo=24.7 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (376478) ROBOT_EYES: Voz: fondo=19.6 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (377438) ROBOT_EYES: Voz: fondo=15.6 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (378398) ROBOT_EYES: Voz: fondo=14.7 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (379138) ROBOT_EYES: Voz: GRABANDO (nivel 213, umbral 160)[0m
+[0;32mI (381578) ROBOT_EYES: Voz: fin 2.71 s, pico=1752, promedio=196[0m
+[0;32mI (384688) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (384898) ROBOT_EYES: Voz: fondo=15.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (385858) ROBOT_EYES: Voz: fondo=13.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (386818) ROBOT_EYES: Voz: fondo=12.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (387778) ROBOT_EYES: Voz: fondo=12.2 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (388708) ROBOT_EYES: Voz: GRABANDO (nivel 190, umbral 160)[0m
+[0;32mI (389958) ROBOT_EYES: Voz: fin 1.53 s, pico=1488, promedio=173[0m
+[0;32mI (390398) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (390418) ROBOT_EYES: Voz: fondo=22.2 nivel=63 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (390838) ROBOT_EYES: Voz: GRABANDO (nivel 185, umbral 160)[0m
+[0;32mI (392428) ROBOT_EYES: Voz: fin 1.88 s, pico=1362, promedio=140[0m
+[0;32mI (392898) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (393428) ROBOT_EYES: Voz: fondo=30.1 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (394388) ROBOT_EYES: Voz: fondo=21.6 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (395348) ROBOT_EYES: Voz: fondo=17.3 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (396308) ROBOT_EYES: Voz: fondo=14.6 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (397268) ROBOT_EYES: Voz: fondo=15.9 nivel=23 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (397528) ROBOT_EYES: Voz: GRABANDO (nivel 302, umbral 160)[0m
+[0;32mI (399768) ROBOT_EYES: Voz: fin 2.52 s, pico=3888, promedio=256[0m
+[0;32mI (406158) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (406858) ROBOT_EYES: Voz: fondo=14.5 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (407818) ROBOT_EYES: Voz: fondo=13.5 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (408778) ROBOT_EYES: Voz: fondo=14.2 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (409738) ROBOT_EYES: Voz: fondo=14.8 nivel=26 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (410698) ROBOT_EYES: Voz: fondo=20.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (410758) ROBOT_EYES: Voz: GRABANDO (nivel 165, umbral 160)[0m
+[0;32mI (412288) ROBOT_EYES: Voz: fin 1.82 s, pico=1650, promedio=173[0m
+[0;32mI (415768) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (416648) ROBOT_EYES: Voz: fondo=17.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (417608) ROBOT_EYES: Voz: fondo=15.2 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (418568) ROBOT_EYES: Voz: fondo=13.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (419528) ROBOT_EYES: Voz: fondo=14.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (420488) ROBOT_EYES: Voz: fondo=13.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (421448) ROBOT_EYES: Voz: fondo=12.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (422408) ROBOT_EYES: Voz: fondo=12.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (423368) ROBOT_EYES: Voz: fondo=27.9 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (424328) ROBOT_EYES: Voz: fondo=53.1 nivel=61 umbral=169 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (425288) ROBOT_EYES: Voz: fondo=39.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (426248) ROBOT_EYES: Voz: fondo=36.5 nivel=28 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (426668) ROBOT_EYES: Voz: GRABANDO (nivel 214, umbral 160)[0m
+[0;32mI (430578) ROBOT_EYES: Voz: fin 4.19 s, pico=1050, promedio=94[0m
+[0;32mI (442128) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (442658) ROBOT_EYES: Voz: fondo=27.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (443618) ROBOT_EYES: Voz: fondo=20.6 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (444578) ROBOT_EYES: Voz: fondo=16.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (445538) ROBOT_EYES: Voz: fondo=23.1 nivel=52 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (445678) ROBOT_EYES: Voz: GRABANDO (nivel 167, umbral 160)[0m
+[0;32mI (446668) ROBOT_EYES: Voz: fin 1.27 s, pico=1248, promedio=135[0m
+[0;32mI (449998) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (450818) ROBOT_EYES: Voz: fondo=20.5 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (451778) ROBOT_EYES: Voz: fondo=16.1 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (452738) ROBOT_EYES: Voz: fondo=14.6 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (453698) ROBOT_EYES: Voz: fondo=12.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (454658) ROBOT_EYES: Voz: fondo=13.4 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (455618) ROBOT_EYES: Voz: fondo=15.2 nivel=25 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (456578) ROBOT_EYES: Voz: fondo=18.1 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (457538) ROBOT_EYES: Voz: fondo=22.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (458498) ROBOT_EYES: Voz: fondo=20.9 nivel=32 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (459458) ROBOT_EYES: Voz: fondo=44.0 nivel=28 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (460418) ROBOT_EYES: Voz: fondo=30.3 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (461378) ROBOT_EYES: Voz: fondo=26.2 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (462338) ROBOT_EYES: Voz: fondo=20.4 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (463298) ROBOT_EYES: Voz: fondo=18.0 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (464258) ROBOT_EYES: Voz: fondo=19.0 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (465218) ROBOT_EYES: Voz: fondo=33.6 nivel=91 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (466178) ROBOT_EYES: Voz: fondo=41.7 nivel=42 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (467138) ROBOT_EYES: Voz: fondo=36.6 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (468098) ROBOT_EYES: Voz: fondo=33.7 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (469058) ROBOT_EYES: Voz: fondo=37.3 nivel=34 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (470018) ROBOT_EYES: Voz: fondo=34.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (470978) ROBOT_EYES: Voz: fondo=23.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (471938) ROBOT_EYES: Voz: fondo=18.5 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (472898) ROBOT_EYES: Voz: fondo=14.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (473858) ROBOT_EYES: Voz: fondo=12.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (474818) ROBOT_EYES: Voz: fondo=12.2 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (475778) ROBOT_EYES: Voz: fondo=12.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (476738) ROBOT_EYES: Voz: fondo=12.9 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (477698) ROBOT_EYES: Voz: fondo=12.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (478658) ROBOT_EYES: Voz: fondo=12.3 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (479618) ROBOT_EYES: Voz: fondo=11.8 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (480578) ROBOT_EYES: Voz: fondo=11.6 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (481538) ROBOT_EYES: Voz: fondo=11.2 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (482498) ROBOT_EYES: Voz: fondo=11.3 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (483458) ROBOT_EYES: Voz: fondo=11.6 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (484418) ROBOT_EYES: Voz: fondo=11.1 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (485378) ROBOT_EYES: Voz: fondo=12.5 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (486338) ROBOT_EYES: Voz: fondo=12.4 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (487298) ROBOT_EYES: Voz: fondo=12.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (488258) ROBOT_EYES: Voz: fondo=25.8 nivel=26 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (489218) ROBOT_EYES: Voz: fondo=21.0 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (490178) ROBOT_EYES: Voz: fondo=16.7 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (491138) ROBOT_EYES: Voz: fondo=15.1 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (492098) ROBOT_EYES: Voz: fondo=14.5 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (493058) ROBOT_EYES: Voz: fondo=16.5 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (494018) ROBOT_EYES: Voz: fondo=16.5 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (494978) ROBOT_EYES: Voz: fondo=14.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (495938) ROBOT_EYES: Voz: fondo=13.3 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (496898) ROBOT_EYES: Voz: fondo=12.3 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (497858) ROBOT_EYES: Voz: fondo=13.6 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (498818) ROBOT_EYES: Voz: fondo=13.2 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (499778) ROBOT_EYES: Voz: fondo=13.3 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (500738) ROBOT_EYES: Voz: fondo=15.5 nivel=27 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (501698) ROBOT_EYES: Voz: fondo=14.2 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (502658) ROBOT_EYES: Voz: fondo=13.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (503618) ROBOT_EYES: Voz: fondo=13.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (504578) ROBOT_EYES: Voz: fondo=12.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (505538) ROBOT_EYES: Voz: fondo=12.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (506498) ROBOT_EYES: Voz: fondo=11.9 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (507458) ROBOT_EYES: Voz: fondo=11.6 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (508418) ROBOT_EYES: Voz: fondo=11.6 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (509378) ROBOT_EYES: Voz: fondo=11.8 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (510338) ROBOT_EYES: Voz: fondo=12.1 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (511298) ROBOT_EYES: Voz: fondo=12.0 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (512258) ROBOT_EYES: Voz: fondo=11.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (513218) ROBOT_EYES: Voz: fondo=11.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (514178) ROBOT_EYES: Voz: fondo=12.6 nivel=25 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (515018) ROBOT_EYES: Voz: GRABANDO (nivel 208, umbral 160)[0m
+[0;32mI (516078) ROBOT_EYES: Voz: fin 1.34 s, pico=1506, promedio=74[0m
+[0;32mI (517738) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (517838) ROBOT_EYES: Voz: fondo=17.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (518798) ROBOT_EYES: Voz: fondo=16.1 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (519758) ROBOT_EYES: Voz: fondo=14.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (520718) ROBOT_EYES: Voz: fondo=13.4 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (521678) ROBOT_EYES: Voz: fondo=12.8 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (522638) ROBOT_EYES: Voz: fondo=12.2 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (523598) ROBOT_EYES: Voz: fondo=12.0 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (524558) ROBOT_EYES: Voz: fondo=12.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (525518) ROBOT_EYES: Voz: fondo=12.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (526478) ROBOT_EYES: Voz: fondo=11.8 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (527438) ROBOT_EYES: Voz: fondo=11.8 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (528398) ROBOT_EYES: Voz: fondo=11.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (529358) ROBOT_EYES: Voz: fondo=11.3 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (530318) ROBOT_EYES: Voz: fondo=11.6 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (531278) ROBOT_EYES: Voz: fondo=11.6 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (532238) ROBOT_EYES: Voz: fondo=12.2 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (533198) ROBOT_EYES: Voz: fondo=11.6 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (534158) ROBOT_EYES: Voz: fondo=11.7 nivel=6 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (535118) ROBOT_EYES: Voz: fondo=12.1 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (535928) ROBOT_EYES: Voz: GRABANDO (nivel 166, umbral 160)[0m
+[0;32mI (538658) ROBOT_EYES: Voz: fin 3.00 s, pico=1134, promedio=173[0m
+[0;32mI (539308) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (539458) ROBOT_EYES: Voz: fondo=18.7 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (540418) ROBOT_EYES: Voz: fondo=15.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (541378) ROBOT_EYES: Voz: fondo=14.2 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (542338) ROBOT_EYES: Voz: fondo=13.3 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (542558) ROBOT_EYES: Voz: GRABANDO (nivel 178, umbral 160)[0m
+[0;32mI (545198) ROBOT_EYES: Voz: fin 2.91 s, pico=1050, promedio=118[0m
+[0;32mI (547058) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (547798) ROBOT_EYES: Voz: fondo=16.9 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (548758) ROBOT_EYES: Voz: fondo=15.6 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (549718) ROBOT_EYES: Voz: fondo=13.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (550678) ROBOT_EYES: Voz: fondo=13.4 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (551638) ROBOT_EYES: Voz: fondo=14.2 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (552598) ROBOT_EYES: Voz: fondo=15.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (553558) ROBOT_EYES: Voz: fondo=27.0 nivel=67 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (554518) ROBOT_EYES: Voz: fondo=28.1 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (555478) ROBOT_EYES: Voz: fondo=22.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (556438) ROBOT_EYES: Voz: fondo=24.2 nivel=167 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (556438) ROBOT_EYES: Voz: GRABANDO (nivel 167, umbral 160)[0m
+[0;32mI (557818) ROBOT_EYES: Voz: fin 1.66 s, pico=1080, promedio=156[0m
+[0;32mI (558168) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (559118) ROBOT_EYES: Voz: fondo=18.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (560078) ROBOT_EYES: Voz: fondo=15.4 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (561038) ROBOT_EYES: Voz: fondo=15.3 nivel=23 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (561998) ROBOT_EYES: Voz: fondo=28.0 nivel=116 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (562738) ROBOT_EYES: Voz: GRABANDO (nivel 193, umbral 166)[0m
+[0;32mI (563568) ROBOT_EYES: Voz: fin 1.11 s, pico=762, promedio=105[0m
+[0;32mI (563908) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (564128) ROBOT_EYES: Voz: fondo=52.9 nivel=37 umbral=169 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (565088) ROBOT_EYES: Voz: fondo=45.3 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (566048) ROBOT_EYES: Voz: fondo=30.3 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (567008) ROBOT_EYES: Voz: fondo=21.5 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (567968) ROBOT_EYES: Voz: fondo=17.1 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (568928) ROBOT_EYES: Voz: fondo=14.6 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (569888) ROBOT_EYES: Voz: fondo=13.6 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (570848) ROBOT_EYES: Voz: fondo=18.3 nivel=131 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (570878) ROBOT_EYES: Voz: GRABANDO (nivel 175, umbral 160)[0m
+[0;32mI (573258) ROBOT_EYES: Voz: fin 2.65 s, pico=756, promedio=82[0m
+[0;32mI (573858) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (574778) ROBOT_EYES: Voz: fondo=15.9 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (575738) ROBOT_EYES: Voz: fondo=17.2 nivel=51 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (576698) ROBOT_EYES: Voz: fondo=15.7 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (577658) ROBOT_EYES: Voz: fondo=14.8 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (578618) ROBOT_EYES: Voz: fondo=13.7 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (579578) ROBOT_EYES: Voz: fondo=15.9 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (580538) ROBOT_EYES: Voz: fondo=17.0 nivel=36 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (581498) ROBOT_EYES: Voz: fondo=19.4 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (582458) ROBOT_EYES: Voz: fondo=20.5 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (583418) ROBOT_EYES: Voz: fondo=21.1 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (584378) ROBOT_EYES: Voz: fondo=17.9 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (585338) ROBOT_EYES: Voz: fondo=16.9 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (586298) ROBOT_EYES: Voz: fondo=14.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (587258) ROBOT_EYES: Voz: fondo=13.3 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (588218) ROBOT_EYES: Voz: fondo=12.8 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (589178) ROBOT_EYES: Voz: fondo=12.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (590138) ROBOT_EYES: Voz: fondo=16.2 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (591098) ROBOT_EYES: Voz: fondo=26.2 nivel=66 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (592058) ROBOT_EYES: Voz: fondo=23.0 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (593018) ROBOT_EYES: Voz: fondo=19.2 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (593978) ROBOT_EYES: Voz: fondo=16.6 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (594938) ROBOT_EYES: Voz: fondo=16.3 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (595898) ROBOT_EYES: Voz: fondo=22.3 nivel=32 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (596858) ROBOT_EYES: Voz: fondo=20.7 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (597818) ROBOT_EYES: Voz: fondo=17.2 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (598778) ROBOT_EYES: Voz: fondo=14.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (599738) ROBOT_EYES: Voz: fondo=13.9 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (600698) ROBOT_EYES: Voz: fondo=13.3 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (601658) ROBOT_EYES: Voz: fondo=12.7 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (602618) ROBOT_EYES: Voz: fondo=11.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (603578) ROBOT_EYES: Voz: fondo=11.8 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (604538) ROBOT_EYES: Voz: fondo=11.8 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (605498) ROBOT_EYES: Voz: fondo=12.6 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (606458) ROBOT_EYES: Voz: fondo=12.3 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (607418) ROBOT_EYES: Voz: fondo=12.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (608378) ROBOT_EYES: Voz: fondo=13.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (609338) ROBOT_EYES: Voz: fondo=21.7 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (610298) ROBOT_EYES: Voz: fondo=24.7 nivel=69 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (611258) ROBOT_EYES: Voz: fondo=21.7 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (612218) ROBOT_EYES: Voz: fondo=20.2 nivel=27 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (612398) ROBOT_EYES: Voz: GRABANDO (nivel 296, umbral 160)[0m
+[0;32mI (612858) ROBOT_EYES: Voz: fin 0.73 s, pico=1218, promedio=62[0m
+[0;32mI (613178) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (613948) ROBOT_EYES: Voz: fondo=21.0 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (614908) ROBOT_EYES: Voz: fondo=17.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (615868) ROBOT_EYES: Voz: fondo=14.6 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (616828) ROBOT_EYES: Voz: fondo=13.3 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (617788) ROBOT_EYES: Voz: fondo=12.1 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (618748) ROBOT_EYES: Voz: fondo=11.9 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (619708) ROBOT_EYES: Voz: fondo=15.7 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (620668) ROBOT_EYES: Voz: fondo=14.3 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (621628) ROBOT_EYES: Voz: fondo=13.1 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (622588) ROBOT_EYES: Voz: fondo=12.4 nivel=6 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (623548) ROBOT_EYES: Voz: fondo=11.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (624508) ROBOT_EYES: Voz: fondo=11.9 nivel=6 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (625468) ROBOT_EYES: Voz: fondo=13.1 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (626428) ROBOT_EYES: Voz: fondo=11.9 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (627388) ROBOT_EYES: Voz: fondo=11.8 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (628348) ROBOT_EYES: Voz: fondo=11.7 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (629308) ROBOT_EYES: Voz: fondo=13.2 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (630268) ROBOT_EYES: Voz: fondo=12.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (631228) ROBOT_EYES: Voz: fondo=11.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (632188) ROBOT_EYES: Voz: fondo=11.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (633008) ROBOT_EYES: Voz: GRABANDO (nivel 222, umbral 160)[0m
+[0;32mI (634618) ROBOT_EYES: Voz: fin 1.88 s, pico=1284, promedio=77[0m
+[0;32mI (635048) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (635158) ROBOT_EYES: Voz: fondo=22.6 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (636118) ROBOT_EYES: Voz: fondo=17.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (637078) ROBOT_EYES: Voz: fondo=16.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (638038) ROBOT_EYES: Voz: fondo=14.1 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (638998) ROBOT_EYES: Voz: fondo=12.8 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (639958) ROBOT_EYES: Voz: fondo=13.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (640918) ROBOT_EYES: Voz: fondo=15.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (641878) ROBOT_EYES: Voz: fondo=13.4 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (642808) ROBOT_EYES: Voz: GRABANDO (nivel 165, umbral 160)[0m
+[0;32mI (647558) ROBOT_EYES: Voz: fin 5.00 s, pico=1386, promedio=166[0m
+[0;32mI (649988) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (650008) ROBOT_EYES: Voz: fondo=14.5 nivel=289 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (650008) ROBOT_EYES: Voz: GRABANDO (nivel 289, umbral 160)[0m
+[0;32mI (652158) ROBOT_EYES: Voz: fin 2.18 s, pico=1542, promedio=183[0m
+[0;32mI (652618) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (653438) ROBOT_EYES: Voz: GRABANDO (nivel 165, umbral 160)[0m
+[0;32mI (653868) ROBOT_EYES: Voz: fin 0.70 s, pico=906, promedio=61[0m
+[0;32mI (654108) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (654218) ROBOT_EYES: Voz: fondo=17.2 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (655178) ROBOT_EYES: Voz: fondo=23.5 nivel=48 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (656018) ROBOT_EYES: Voz: GRABANDO (nivel 175, umbral 160)[0m
+[0;32mI (656478) ROBOT_EYES: Voz: fin 0.73 s, pico=666, promedio=57[0m
+[0;32mI (656478) ROBOT_EYES: Voz: audio corto o debil; se ignora[0m
+[0;32mI (656618) ROBOT_EYES: Voz: fondo=23.6 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (657578) ROBOT_EYES: Voz: fondo=20.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (658538) ROBOT_EYES: Voz: fondo=17.4 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (659498) ROBOT_EYES: Voz: fondo=16.9 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (660458) ROBOT_EYES: Voz: fondo=15.9 nivel=27 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (661418) ROBOT_EYES: Voz: fondo=15.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (662378) ROBOT_EYES: Voz: fondo=13.7 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (663338) ROBOT_EYES: Voz: fondo=12.7 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (664298) ROBOT_EYES: Voz: fondo=12.8 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (665258) ROBOT_EYES: Voz: fondo=12.2 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (666218) ROBOT_EYES: Voz: fondo=31.1 nivel=56 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (666668) ROBOT_EYES: Voz: GRABANDO (nivel 266, umbral 160)[0m
+[0;32mI (667668) ROBOT_EYES: Voz: fin 1.27 s, pico=2214, promedio=181[0m
+[0;32mI (667978) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (668488) ROBOT_EYES: Voz: fondo=32.7 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (669448) ROBOT_EYES: Voz: fondo=27.8 nivel=39 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (670118) ROBOT_EYES: Voz: GRABANDO (nivel 231, umbral 160)[0m
+[0;32mI (671538) ROBOT_EYES: Voz: fin 1.69 s, pico=972, promedio=144[0m
+[0;32mI (671888) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (672158) ROBOT_EYES: Voz: fondo=32.9 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (673118) ROBOT_EYES: Voz: fondo=23.7 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (674078) ROBOT_EYES: Voz: fondo=22.5 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (674338) ROBOT_EYES: Voz: GRABANDO (nivel 163, umbral 160)[0m
+[0;32mI (676038) ROBOT_EYES: Voz: fin 1.98 s, pico=1242, promedio=132[0m
+[0;32mI (676678) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (677368) ROBOT_EYES: Voz: fondo=19.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (678328) ROBOT_EYES: Voz: fondo=15.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (679288) ROBOT_EYES: Voz: fondo=14.0 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (680248) ROBOT_EYES: Voz: fondo=12.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (681208) ROBOT_EYES: Voz: fondo=13.7 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (682168) ROBOT_EYES: Voz: fondo=35.6 nivel=57 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (683128) ROBOT_EYES: Voz: fondo=35.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (684088) ROBOT_EYES: Voz: fondo=26.2 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (685048) ROBOT_EYES: Voz: fondo=24.4 nivel=38 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (686008) ROBOT_EYES: Voz: fondo=20.4 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (686968) ROBOT_EYES: Voz: fondo=16.3 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (687928) ROBOT_EYES: Voz: fondo=15.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (688888) ROBOT_EYES: Voz: fondo=13.5 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (689848) ROBOT_EYES: Voz: fondo=16.5 nivel=90 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (690808) ROBOT_EYES: Voz: fondo=15.9 nivel=23 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (691768) ROBOT_EYES: Voz: fondo=18.4 nivel=65 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (692728) ROBOT_EYES: Voz: fondo=21.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (693688) ROBOT_EYES: Voz: fondo=16.9 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (694648) ROBOT_EYES: Voz: fondo=14.9 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (695608) ROBOT_EYES: Voz: fondo=13.8 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (696568) ROBOT_EYES: Voz: fondo=15.5 nivel=26 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (697528) ROBOT_EYES: Voz: fondo=16.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (698488) ROBOT_EYES: Voz: fondo=18.4 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (699448) ROBOT_EYES: Voz: fondo=15.8 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (700408) ROBOT_EYES: Voz: fondo=14.7 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (701368) ROBOT_EYES: Voz: fondo=20.4 nivel=102 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (702328) ROBOT_EYES: Voz: fondo=31.6 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (703288) ROBOT_EYES: Voz: fondo=27.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (703598) ROBOT_EYES: Voz: GRABANDO (nivel 161, umbral 160)[0m
+[0;32mI (704178) ROBOT_EYES: Voz: fin 0.86 s, pico=690, promedio=50[0m
+[0;32mI (704178) ROBOT_EYES: Voz: audio corto o debil; se ignora[0m
+[0;32mI (704828) ROBOT_EYES: Voz: fondo=21.7 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (705788) ROBOT_EYES: Voz: fondo=18.1 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (706748) ROBOT_EYES: Voz: fondo=14.5 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (707708) ROBOT_EYES: Voz: fondo=13.3 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (708668) ROBOT_EYES: Voz: fondo=14.3 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (709628) ROBOT_EYES: Voz: fondo=12.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (710588) ROBOT_EYES: Voz: fondo=13.5 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (711548) ROBOT_EYES: Voz: fondo=13.0 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (712508) ROBOT_EYES: Voz: fondo=14.0 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (712738) ROBOT_EYES: Voz: GRABANDO (nivel 338, umbral 160)[0m
+[0;32mI (713418) ROBOT_EYES: Voz: fin 0.95 s, pico=1632, promedio=52[0m
+[0;32mI (718888) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (719608) ROBOT_EYES: Voz: fondo=13.2 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (720568) ROBOT_EYES: Voz: fondo=12.1 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (721528) ROBOT_EYES: Voz: fondo=11.8 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (722488) ROBOT_EYES: Voz: fondo=11.6 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (723448) ROBOT_EYES: Voz: fondo=10.6 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (724408) ROBOT_EYES: Voz: fondo=10.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (725368) ROBOT_EYES: Voz: fondo=10.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (726328) ROBOT_EYES: Voz: fondo=10.9 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (727288) ROBOT_EYES: Voz: fondo=11.1 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (728248) ROBOT_EYES: Voz: fondo=11.4 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (729208) ROBOT_EYES: Voz: fondo=16.7 nivel=29 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (729488) ROBOT_EYES: Voz: GRABANDO (nivel 164, umbral 160)[0m
+[0;32mI (730518) ROBOT_EYES: Voz: fin 1.31 s, pico=2514, promedio=203[0m
+[0;32mI (731248) ROBOT_EYES: Wake: YACHAYBOT DETECTADO[0m
+[0;32mI (731248) ROBOT_EYES: OJOS: abriendo por palabra Yachaybot[0m
+[0;32mI (732208) ROBOT_EYES: Asistente: ACTIVADO. Haz tu pregunta.[0m
+[0;32mI (732868) ROBOT_EYES: Voz: fondo=17.3 nivel=9 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (733828) ROBOT_EYES: Voz: fondo=17.3 nivel=12 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (734788) ROBOT_EYES: Voz: fondo=17.3 nivel=10 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (735748) ROBOT_EYES: Voz: fondo=17.3 nivel=9 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (735898) ROBOT_EYES: Voz: GRABANDO (nivel 82, umbral 65)[0m
+[0;32mI (737118) ROBOT_EYES: Voz: fin 1.50 s, pico=3024, promedio=196[0m
+[0;32mI (737118) ROBOT_EYES: Asistente: procesando pregunta...[0m
+[0;32mI (737198) ROBOT_EYES: IA: enviando 1.50 s de audio (47936 bytes) al servidor...[0m
+[0;32mI (738508) ROBOT_EYES: IA: respuesta HTTP 200, 105324 bytes de audio[0m
+[0;32mI (738718) ROBOT_EYES: IA: descargados 105324 bytes en 0.2 s (494.5 KB/s)[0m
+[0;32mI (745348) ROBOT_EYES: IA: reproducidos 105324 bytes (6.58 s)[0m
+[0;32mI (745468) ROBOT_EYES: Asistente: respuesta terminada. Di Yachaybot.[0m
+[0;32mI (745648) ROBOT_EYES: Voz: GRABANDO (nivel 182, umbral 160)[0m
+[0;32mI (746538) ROBOT_EYES: Voz: fin 1.09 s, pico=2508, promedio=86[0m
+[0;32mI (747768) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (747818) ROBOT_EYES: Voz: GRABANDO (nivel 214, umbral 160)[0m
+[0;32mI (749178) ROBOT_EYES: Voz: fin 1.41 s, pico=1230, promedio=165[0m
+[0;32mI (749788) ROBOT_EYES: Wake: YACHAYBOT DETECTADO[0m
+[0;32mI (750398) ROBOT_EYES: Asistente: ACTIVADO. Haz tu pregunta.[0m
+[0;32mI (750418) ROBOT_EYES: Voz: GRABANDO (nivel 73, umbral 65)[0m
+[0;32mI (752458) ROBOT_EYES: Voz: fin 2.08 s, pico=726, promedio=101[0m
+[0;32mI (752458) ROBOT_EYES: Asistente: procesando pregunta...[0m
+[0;32mI (752548) ROBOT_EYES: IA: enviando 2.08 s de audio (66560 bytes) al servidor...[0m
+[0;32mI (753668) ROBOT_EYES: IA: respuesta HTTP 200, 66500 bytes de audio[0m
+[0;32mI (753798) ROBOT_EYES: IA: descargados 66500 bytes en 0.1 s (515.1 KB/s)[0m
+[0;32mI (757998) ROBOT_EYES: IA: reproducidos 66500 bytes (4.16 s)[0m
+[0;32mI (758118) ROBOT_EYES: Asistente: respuesta terminada. Di Yachaybot.[0m
+[0;32mI (758398) ROBOT_EYES: Voz: GRABANDO (nivel 318, umbral 160)[0m
+[0;32mI (758968) ROBOT_EYES: Voz: fin 0.86 s, pico=2358, promedio=117[0m
+[0;32mI (759428) ROBOT_EYES: Wake: YACHAYBOT DETECTADO[0m
+[0;32mI (760768) ROBOT_EYES: Asistente: ACTIVADO. Haz tu pregunta.[0m
+[0;32mI (760978) ROBOT_EYES: Voz: fondo=26.2 nivel=12 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (761938) ROBOT_EYES: Voz: fondo=26.2 nivel=16 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (762898) ROBOT_EYES: Voz: fondo=26.2 nivel=13 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (763858) ROBOT_EYES: Voz: fondo=26.2 nivel=63 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (763888) ROBOT_EYES: Voz: GRABANDO (nivel 185, umbral 65)[0m
+[0;32mI (768218) ROBOT_EYES: Voz: fin 4.60 s, pico=1782, promedio=219[0m
+[0;32mI (768218) ROBOT_EYES: Asistente: procesando pregunta...[0m
+[0;32mI (768298) ROBOT_EYES: IA: enviando 4.60 s de audio (147264 bytes) al servidor...[0m
+[0;32mI (769728) ROBOT_EYES: IA: respuesta HTTP 200, 65758 bytes de audio[0m
+[0;32mI (772438) ROBOT_EYES: IA: descargados 65758 bytes en 2.7 s (23.7 KB/s)[0m
+[0;32mI (776578) ROBOT_EYES: IA: reproducidos 65758 bytes (4.11 s)[0m
+[0;32mI (776698) ROBOT_EYES: Asistente: respuesta terminada. Di Yachaybot.[0m
+[0;32mI (777028) ROBOT_EYES: Voz: GRABANDO (nivel 162, umbral 160)[0m
+[0;32mI (781778) ROBOT_EYES: Voz: fin 5.00 s, pico=7830, promedio=178[0m
+[0;32mI (782018) ROBOT_EYES: OJOS: cerrados. Di Yachaybot para despertar.[0m
+[0;32mI (784458) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (784538) ROBOT_EYES: Voz: GRABANDO (nivel 178, umbral 160)[0m
+[0;32mI (789488) ROBOT_EYES: Voz: fin 5.00 s, pico=1368, promedio=173[0m
+[0;32mI (790478) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (790808) ROBOT_EYES: Voz: GRABANDO (nivel 166, umbral 160)[0m
+[0;32mI (791398) ROBOT_EYES: Voz: fin 0.86 s, pico=882, promedio=94[0m
+[0;32mI (792048) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (792158) ROBOT_EYES: Voz: fondo=41.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (792718) ROBOT_EYES: Voz: GRABANDO (nivel 208, umbral 160)[0m
+[0;32mI (794158) ROBOT_EYES: Voz: fin 1.72 s, pico=1218, promedio=130[0m
+[0;32mI (794998) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (795028) ROBOT_EYES: Voz: GRABANDO (nivel 177, umbral 160)[0m
+[0;32mI (795678) ROBOT_EYES: Voz: fin 0.67 s, pico=1068, promedio=101[0m
+[0;32mI (796128) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (796238) ROBOT_EYES: Voz: GRABANDO (nivel 219, umbral 160)[0m
+[0;32mI (796828) ROBOT_EYES: Voz: fin 0.70 s, pico=1236, promedio=91[0m
+[0;32mI (797168) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (797408) ROBOT_EYES: Voz: fondo=32.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (798368) ROBOT_EYES: Voz: fondo=23.8 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (799328) ROBOT_EYES: Voz: fondo=19.1 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (800288) ROBOT_EYES: Voz: fondo=17.9 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (801248) ROBOT_EYES: Voz: fondo=17.5 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (801368) ROBOT_EYES: Voz: GRABANDO (nivel 261, umbral 160)[0m
+[0;32mI (805548) ROBOT_EYES: Voz: fin 4.44 s, pico=1608, promedio=195[0m
+[0;32mI (806478) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (806498) ROBOT_EYES: Voz: GRABANDO (nivel 170, umbral 160)[0m
+[0;32mI (807408) ROBOT_EYES: Voz: fin 0.93 s, pico=792, promedio=105[0m
+[0;32mI (807848) ROBOT_EYES: Wake: YACHAYBOT DETECTADO[0m
+[0;32mI (807848) ROBOT_EYES: OJOS: abriendo por palabra Yachaybot[0m
+[0;32mI (808808) ROBOT_EYES: Asistente: ACTIVADO. Haz tu pregunta.[0m
+[0;32mI (809588) ROBOT_EYES: Voz: fondo=20.6 nivel=11 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (810548) ROBOT_EYES: Voz: fondo=20.6 nivel=15 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (811508) ROBOT_EYES: Voz: fondo=20.6 nivel=14 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (812468) ROBOT_EYES: Voz: fondo=20.6 nivel=8 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (812758) ROBOT_EYES: Voz: GRABANDO (nivel 73, umbral 65)[0m
+[0;32mI (815268) ROBOT_EYES: Voz: fin 2.78 s, pico=1362, promedio=173[0m
+[0;32mI (815268) ROBOT_EYES: Asistente: procesando pregunta...[0m
+[0;32mI (815348) ROBOT_EYES: IA: enviando 2.78 s de audio (88896 bytes) al servidor...[0m
+[0;32mI (825998) ROBOT_EYES: IA: respuesta HTTP 200, 157894 bytes de audio[0m
+[0;32mI (828738) ROBOT_EYES: IA: descargados 157894 bytes en 2.7 s (56.2 KB/s)[0m
+[0;32mI (838638) ROBOT_EYES: IA: reproducidos 157894 bytes (9.87 s)[0m
+[0;32mI (838758) ROBOT_EYES: Asistente: respuesta terminada. Di Yachaybot.[0m
+[0;32mI (838778) ROBOT_EYES: Voz: GRABANDO (nivel 168, umbral 160)[0m
+[0;32mI (839548) ROBOT_EYES: Voz: fin 0.80 s, pico=2298, promedio=129[0m
+[0;32mI (842998) ROBOT_EYES: Wake: YACHAYBOT DETECTADO[0m
+[0;32mI (843598) ROBOT_EYES: Asistente: ACTIVADO. Haz tu pregunta.[0m
+[0;32mI (844208) ROBOT_EYES: Voz: fondo=20.6 nivel=8 umbral=65 estado=ESCUCHANDO_PREGUNTA[0m
+[0;32mI (844988) ROBOT_EYES: Voz: GRABANDO (nivel 69, umbral 65)[0m
+[0;32mI (846208) ROBOT_EYES: Voz: fin 1.50 s, pico=702, promedio=89[0m
+[0;32mI (846208) ROBOT_EYES: Asistente: procesando pregunta...[0m
+[0;32mI (846288) ROBOT_EYES: IA: enviando 1.50 s de audio (47936 bytes) al servidor...[0m
+[0;32mI (849058) ROBOT_EYES: IA: respuesta HTTP 200, 45324 bytes de audio[0m
+[0;32mI (849738) ROBOT_EYES: IA: descargados 45324 bytes en 0.7 s (65.1 KB/s)[0m
+[0;32mI (852618) ROBOT_EYES: IA: reproducidos 45324 bytes (2.83 s)[0m
+[0;32mI (852738) ROBOT_EYES: Asistente: respuesta terminada. Di Yachaybot.[0m
+[0;32mI (852928) ROBOT_EYES: Voz: fondo=26.2 nivel=42 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (852988) ROBOT_EYES: Voz: GRABANDO (nivel 349, umbral 160)[0m
+[0;32mI (857768) ROBOT_EYES: Voz: fin 5.00 s, pico=10326, promedio=258[0m
+[0;32mI (860418) ROBOT_EYES: OJOS: cerrados. Di Yachaybot para despertar.[0m
+[0;32mI (876408) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (876658) ROBOT_EYES: Voz: GRABANDO (nivel 176, umbral 160)[0m
+[0;32mI (881438) ROBOT_EYES: Voz: fin 5.00 s, pico=1116, promedio=188[0m
+[0;32mI (886328) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (886948) ROBOT_EYES: Voz: fondo=29.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (887908) ROBOT_EYES: Voz: fondo=21.5 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (888868) ROBOT_EYES: Voz: fondo=17.7 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (889828) ROBOT_EYES: Voz: fondo=15.0 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (890788) ROBOT_EYES: Voz: fondo=14.5 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (890918) ROBOT_EYES: Voz: GRABANDO (nivel 171, umbral 160)[0m
+[0;32mI (892758) ROBOT_EYES: Voz: fin 2.11 s, pico=1626, promedio=138[0m
+[0;32mI (899188) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (899218) ROBOT_EYES: Voz: GRABANDO (nivel 241, umbral 160)[0m
+[0;32mI (901488) ROBOT_EYES: Voz: fin 2.30 s, pico=1308, promedio=156[0m
+[0;32mI (915458) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (916238) ROBOT_EYES: Voz: fondo=18.5 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (917198) ROBOT_EYES: Voz: fondo=22.7 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (917938) ROBOT_EYES: Voz: GRABANDO (nivel 197, umbral 160)[0m
+[0;32mI (920218) ROBOT_EYES: Voz: fin 2.55 s, pico=1782, promedio=89[0m
+[0;32mI (929888) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (930098) ROBOT_EYES: Voz: fondo=23.4 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (931058) ROBOT_EYES: Voz: fondo=18.7 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (932018) ROBOT_EYES: Voz: fondo=15.0 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (932978) ROBOT_EYES: Voz: fondo=21.1 nivel=50 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (933938) ROBOT_EYES: Voz: fondo=20.6 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (934898) ROBOT_EYES: Voz: fondo=22.4 nivel=58 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (935858) ROBOT_EYES: Voz: fondo=21.0 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (936818) ROBOT_EYES: Voz: fondo=20.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (937778) ROBOT_EYES: Voz: fondo=22.2 nivel=21 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (938738) ROBOT_EYES: Voz: fondo=24.3 nivel=20 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (939698) ROBOT_EYES: Voz: fondo=23.2 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (940658) ROBOT_EYES: Voz: fondo=26.3 nivel=60 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (941228) ROBOT_EYES: Voz: GRABANDO (nivel 186, umbral 160)[0m
+[0;32mI (942078) ROBOT_EYES: Voz: fin 1.11 s, pico=648, promedio=54[0m
+[0;32mI (942078) ROBOT_EYES: Voz: audio corto o debil; se ignora[0m
+[0;32mI (942478) ROBOT_EYES: Voz: fondo=31.4 nivel=50 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (943438) ROBOT_EYES: Voz: fondo=28.6 nivel=47 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (944398) ROBOT_EYES: Voz: fondo=24.7 nivel=15 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (945358) ROBOT_EYES: Voz: fondo=22.7 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (946318) ROBOT_EYES: Voz: fondo=20.1 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (947278) ROBOT_EYES: Voz: fondo=16.6 nivel=6 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (947728) ROBOT_EYES: Voz: GRABANDO (nivel 296, umbral 160)[0m
+[0;32mI (949038) ROBOT_EYES: Voz: fin 1.59 s, pico=1332, promedio=68[0m
+[0;32mI (957248) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (957268) ROBOT_EYES: Voz: GRABANDO (nivel 297, umbral 160)[0m
+[0;32mI (959928) ROBOT_EYES: Voz: fin 2.69 s, pico=1350, promedio=207[0m
+[0;32mI (962128) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (962588) ROBOT_EYES: Voz: fondo=18.9 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (963548) ROBOT_EYES: Voz: fondo=15.8 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (964508) ROBOT_EYES: Voz: fondo=22.4 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (965468) ROBOT_EYES: Voz: fondo=26.6 nivel=18 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (966428) ROBOT_EYES: Voz: fondo=19.0 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (967388) ROBOT_EYES: Voz: fondo=16.1 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (968348) ROBOT_EYES: Voz: fondo=14.5 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (969308) ROBOT_EYES: Voz: fondo=12.4 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (970268) ROBOT_EYES: Voz: fondo=11.3 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (971228) ROBOT_EYES: Voz: fondo=11.2 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (972188) ROBOT_EYES: Voz: fondo=15.7 nivel=29 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (973148) ROBOT_EYES: Voz: fondo=16.8 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (974108) ROBOT_EYES: Voz: fondo=14.9 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (975068) ROBOT_EYES: Voz: fondo=13.8 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (976028) ROBOT_EYES: Voz: fondo=12.5 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (976988) ROBOT_EYES: Voz: fondo=13.5 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (977948) ROBOT_EYES: Voz: fondo=14.2 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (978908) ROBOT_EYES: Voz: fondo=12.8 nivel=11 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (979868) ROBOT_EYES: Voz: fondo=14.0 nivel=13 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (980828) ROBOT_EYES: Voz: fondo=14.3 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (981788) ROBOT_EYES: Voz: fondo=14.7 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (982748) ROBOT_EYES: Voz: fondo=15.0 nivel=19 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (983708) ROBOT_EYES: Voz: fondo=14.9 nivel=17 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (984668) ROBOT_EYES: Voz: fondo=14.4 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (985628) ROBOT_EYES: Voz: fondo=12.6 nivel=8 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (986588) ROBOT_EYES: Voz: fondo=13.1 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (987548) ROBOT_EYES: Voz: fondo=12.4 nivel=10 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (988508) ROBOT_EYES: Voz: fondo=16.6 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (989468) ROBOT_EYES: Voz: fondo=18.4 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (990428) ROBOT_EYES: Voz: fondo=18.3 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (991388) ROBOT_EYES: Voz: fondo=18.7 nivel=14 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (992348) ROBOT_EYES: Voz: fondo=17.4 nivel=38 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (993308) ROBOT_EYES: Voz: fondo=15.5 nivel=9 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (993878) ROBOT_EYES: Voz: GRABANDO (nivel 185, umbral 160)[0m
+[0;32mI (996228) ROBOT_EYES: Voz: fin 2.62 s, pico=1128, promedio=154[0m
+[0;32mI (997938) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (998308) ROBOT_EYES: Voz: fondo=30.9 nivel=7 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (999268) ROBOT_EYES: Voz: fondo=25.4 nivel=24 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1000228) ROBOT_EYES: Voz: fondo=22.4 nivel=16 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1001188) ROBOT_EYES: Voz: fondo=27.5 nivel=22 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1002148) ROBOT_EYES: Voz: fondo=39.3 nivel=31 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1003108) ROBOT_EYES: Voz: fondo=28.5 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1004038) ROBOT_EYES: Voz: GRABANDO (nivel 259, umbral 160)[0m
+[0;32mI (1005198) ROBOT_EYES: Voz: fin 1.43 s, pico=1332, promedio=125[0m
+[0;32mI (1005698) ROBOT_EYES: Wake: frase ignorada[0m
+[0;32mI (1005718) ROBOT_EYES: Voz: fondo=32.5 nivel=12 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1006678) ROBOT_EYES: Voz: fondo=36.7 nivel=78 umbral=160 estado=ESPERANDO_YACHAYBOT[0m
+[0;32mI (1006988) ROBOT_EYES: Voz: GRABANDO (nivel 189, umbral 160)[0m

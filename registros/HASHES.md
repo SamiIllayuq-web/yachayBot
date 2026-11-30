@@ -1,0 +1,3 @@
+080fb2aae4d9e495d70095705e87c3abde03c7a0bb18040a456e82ea98d73b37  ../registros/ultimo_bin_conocido_bueno_v11.bin
+a8f13cc4ea459b233d8f9b1246e9192be65e221cfb05763dce7cd57cd09fe935  ../registros/ultimo_bootloader_v11.bin
+5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a  ../registros/ultimo_partition_v11.bin
