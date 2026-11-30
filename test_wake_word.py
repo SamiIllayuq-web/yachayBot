@@ -43,6 +43,34 @@ class TestWakeWordVariantes(unittest.TestCase):
         self.assertFalse(contiene_wake_word("   "))
 
 
+class TestWakeWordConElAsrDeMiniMax(unittest.TestCase):
+    """Lo que el ASR de MiniMax produce de verdad.
+
+    Sin clave de Groq el oido del robot es `asr-1.0` de MiniMax, que NO
+    transcribe "Yachaybot" como "Yachaybot": lo parte en "Ya che vot".
+    Medido hoy con el audio real. El filtro debia aceptarlo, porque si no
+    /wake responde "0" y el robot no despierta.
+    """
+
+    def test_acepta_la_forma_que_de_verdad_produce_minimax(self):
+        for frase in (
+            "Ya che vot qué hora es",
+            "Ya, che vot qué hora es?",
+            "ya che vot que dia es hoy",
+        ):
+            with self.subTest(frase=frase):
+                self.assertTrue(
+                    contiene_wake_word(frase),
+                    f"no reconocio el nombre del ASR de MiniMax en: {frase!r}",
+                )
+
+    def test_extrae_la_pregunta_de_esa_forma(self):
+        self.assertEqual(
+            extraer_pregunta_con_wake("Ya che vot qué hora es"),
+            "que hora es",
+        )
+
+
 class TestWakeWordTranscripcionesReales(unittest.TestCase):
     """Casos que fallaron en el arranque real y ahora deben aceptarse."""
 

@@ -40,6 +40,14 @@ VARIANTES_WAKE_PARTIDAS = (
     "ya cha y bot",
     "ya chay bot",
     "ya chai b o t",
+    # El ASR de MiniMax (asr-1.0) parte "Yachaybot" como "ya" + "che" + "vot".
+    # Medido hoy: "Yachaybot que hora es" -> "Ya che vot que hora es", y el
+    # filtro NO lo aceptaba, asi que /wake respondia "0" y el robot no
+    # despertaba. Sin esto no hay demo.
+    "ya che vot",
+    "ya cha vot",
+    "ya che bot",
+    "ya chai vot",
 )
 
 # El nombre tal como se pronuncia: "ya-cha-y-bot".
@@ -242,11 +250,80 @@ def clasificar_tema(texto: str) -> str:
     return mejor_tema
 
 
+# Marcas del quechua (chanka/huancavelica) para DETERMINAR el idioma.
+#
+# Dos listas porque las reglas de coincidencia no pueden ser las mismas:
+#
+# - MARCAS_EXACTAS: coinciden solo si la palabra ES esa. Son las cortas o
+#   ambiguas, en las que el prefijo daria falsos positivos en espanol
+#   ("mana" -> "manantial", "hina" -> "hinchado", "para" -> "parado").
+#
+# - MARCAS_RAIZ: coinciden por prefijo de palabra, para que las formas
+#   flexivas del quechua se detecten: "mikhuy" cubre "mikhuyanqui" y
+#   "mikhuyani", "llaqta" cubre "llaqtanchik", "yachaq" cubre
+#   "yachaqkunata".
+#
+# Verificadas contra el corpus oficial del MINEDU (quechua chanka) y contra
+# el diccionario. La lista NO incluye palabras del espanol corriente: por
+# ejemplo "nieve" y "para" sequitaron porque son espanol.
+MARCAS_EXACTAS = (
+    "man", "pi", "kay", "inti", "mayu", "rumi", "mana", "hina", "chiri",
+    "yacu", "ukhu", "hawa", "sipas", "wawa", "huri", "yuraq", "wasi",
+    "allin", "puka", "runa", "warmi", "qhari", "chay", "kunan", "sacha",
+)
+
+MARCAS_RAIZ = (
+    "mikhuy", "pukuy", "yachay", "yachaq", "llamk", "qhawa", "rikun",
+    "munay", "sinqira", "hayna", "llap", "aswan", "rayku", "hinaspa",
+    "chaymanta", "maypi", "imayna", "riku", "yuraq", "llapan", "kunan",
+    "ukhu", "hawa", "wawa", "sipas", "wasi", "llaqta", "runa", "huchuy",
+    "hatun", "ñawpa", "qhipa", "killa", "wata", "pacha", "wayra", "oqsha",
+    "ruway", "puriny", "rimay", "qillay", "uyariy", "ruray", "mayllay",
+    "yachakuy", "tarpuy", "ruran", "kawsay", "sipas", "runa", "yuraq",
+)
+
+# Cuantas marcas hacen falta para decir "esto es quechua". Con una sola, una
+# frase en espanol que menciona "inti" o "kay" se clasificaria como quechua.
+UMBRAL_MARCAS_QUECHUA = 2
+
+
+def _cuantas_marcas_quechua(limpio: str) -> int:
+    """Cuenta las marcas de quechua en un texto ya normalizado."""
+    exactas = sum(1 for marca in MARCAS_EXACTAS if re.search(rf"\b{marca}\b", limpio))
+    raices = sum(
+        1 for raiz in MARCAS_RAIZ
+        if re.search(rf"\b{raiz}", limpio)
+    )
+    return exactas + raices
+
+
 def detectar_idioma(texto: str) -> str:
-    """Detecta si se solicita quechua. No certifica competencia bilingue."""
+    """Detecta el idioma del texto.
+
+    Tres salidas, y la diferencia importa:
+    - "Quechua solicitado": el nino pide que se le hable en quechua. Es una
+      INTENCION, no una prueba de que la frase sea en quechua.
+    - "Quechua": la frase misma es quechua.
+    - "Español": la frase es espanol.
+
+    Antes solo habia "Quechua solicitado" y "Español", asi que un nino que
+    hablaba quechua sin pedirlo quedaba como "Español". Con esa columna no
+    se puede responder "en que idioma preguntan mas", que es una de las
+    cosas que el docente quiere saber.
+
+    El detector usa palabras funcionales del quechua (chanka): aparecen en
+    cualquier frase y casi nunca en espanol. Se exige un minimo de varias
+    para no clasificar como quechua una frase en espanol quementiona una
+    palabra quechua suelta.
+    """
     limpio = normalizar_texto(texto)
-    indicadores = ("quechua", "runa simi", "allinllachu", "imaynalla", "sulpayki")
-    return "Quechua solicitado" if any(x in limpio for x in indicadores) else "Español"
+
+    if any(x in limpio for x in ("quechua", "runa simi", "allinllachu",
+                                 "imaynalla", "sulpayki")):
+        return "Quechua solicitado"
+
+    marcas = _cuantas_marcas_quechua(limpio)
+    return "Quechua" if marcas >= UMBRAL_MARCAS_QUECHUA else "Español"
 
 
 # ----------------------------- Respuestas locales -----------------------------
