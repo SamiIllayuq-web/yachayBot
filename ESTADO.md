@@ -6,7 +6,54 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-11-29
+**Última actualización:** 2026-11-30
+
+---
+
+## 0. Estado de la demo (2026-11-30, lo último)
+
+**Suite: 203/203 verdes.** Árbol limpio, 3 commits nuevos (`af13347`,
+`a88a616`, `cff6e72`).
+
+**Lo que quedó arreglado para que la demo funcione:**
+
+| # | Qué | Estado |
+|---|---|---|
+| 1 | El robot habla con **MiniMax** cuando no hay clave de Groq (antes: mudo) | ✅ `cff6e72` |
+| 2 | El **STT** elige el proveedor que tenga clave (antes: 401 → audio de 0 bytes) | ✅ `cff6e72` |
+| 3 | **Wake word**: MiniMax ASR transcribe "Yachaybot" como **"Ya che vot"** y el filtro no lo aceptaba → `/wake` devolvía "0" → **el robot nunca despertaba** | ✅ `af13347` |
+| 4 | **El razonamiento en inglés se leía al niño**: MiniMax cierra el `<think>` como `</mm:think>` (ancho cero), el parser solo buscaba `</think>` → 827 KB de audio con "Let's answer..." | ✅ `a88a616` |
+| 5 | `max_completion_tokens` 256 → 2048 para MiniMax (con 256 la respuesta llegaba vacía) | ✅ `a88a616` |
+| 6 | `test_pipeline_robot.py`: pipeline real de punta a punta, **escribe en `yachaybot_test`** (nunca en producción) | ✅ `cff6e72` |
+
+**Medido hoy (no heredado):**
+
+- Latencia de texto: **M2.5-highspeed 1,3–2,4 s** vs **M3.1-Flash 13,5 s** en
+  quechua. Default: M2.5-highspeed.
+- El ASR de MiniMax (`asr-1.0`) **ignora `language`**: da lo mismo con `es`,
+  `qu`, `auto` o sin el parámetro. Se quitó `language=es` forzado.
+- Piper **mete ruido aleatorio** en cada síntesis: el mismo texto produce un
+  audio distinto (4/4 hashes únicos). Con `noise_scale=0` la salida es
+  determinista. Se pone a cero **solo en los tests**.
+- Detección de quechua real (`detectar_idioma`): ahora distingue
+  **"Quechua"** (la frase es quechua) de **"Quechua solicitado"** (la
+  intención) de **"Español"**. Antes solo había intención.
+
+**Lo que NO se pudo verificar en esta máquina (importante):**
+
+- **Quechua de verdad de punta a punta.** Piper no tiene voz quechua
+  (catálogo de 30 idiomas, ninguno quechua), así que el audio sintetizado de
+  "Puka wasi rikuni" es español y el ASR devuelve basura en árabe o
+  devanagari. Lo verificado es: la **detección** funciona, la **traducción**
+  funciona (media 0,559 vs 0,287 del control) y el **pipeline** atraviesa
+  completo. Lo que falta es **audio quechua real** → un hablante.
+- El parámetro `language` del ASR no sirve para forzar quechua: se probó.
+
+**Punto de riesgo conocido:** con el ASR de MiniMax, la transcripción de
+"Yachaybot" es "Ya che vot" y la de una frase con voz quechua es arbitraria.
+El wake word ya acepta la forma real; si en la demo el robot no despierta,
+la primera pregunta es **qué transcribió el ASR** (sale en el log del
+servidor: `[wake] '...' -> ...`).
 
 ---
 
