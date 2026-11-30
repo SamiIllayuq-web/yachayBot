@@ -76,7 +76,7 @@ agentYachayBot/
 ├── CONF_ESP32_ROBOT/    ← Firmware del ESP32 (repositorio git propio).
 ├── respaldo/            ← Respaldo del proyecto anterior (no se versiona).
 ├── ESTADO.md            ← Bitácora viva: estado real y próximos pasos.
-└── YACHAYBOT_IA.docx    ← Entrega académica.
+└── matt.txt             ← Metodología de trabajo (fuente de verdad).
 ```
 
 ### `almacen/` — la frontera de datos
@@ -369,4 +369,4 @@ cambiar los dos lados en el mismo commit.
 | Por qué el sistema está así | `AGENTS.md` |
 | El firmware del robot | `CONF_ESP32_ROBOT/ESTADO.md` |
 | El manual de uso del agente | `README_AGENTE.md` |
-| La entrega académica | `YACHAYBOT_IA.docx` |
+| La metodología de trabajo | `matt.txt` |
