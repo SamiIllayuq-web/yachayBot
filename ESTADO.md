@@ -200,17 +200,24 @@ Todos medidos hoy, no heredados. Detalle en `docs/PLAN_RAG_QUECHUA.md` §0.
 ```
 agentYachayBot/
 ├── bd/                    dumps SQL de la base (esquema / datos / completo)
-├── respaldo/
-│   ├── yachaybot_ia.bundle          repo git completo del proyecto viejo
-│   └── yachaybot_ia_no_commiteado/  lo que no llegó a GitHub
+├── respaldo/              respaldo del proyecto viejo (NO se versiona)
+├── fuentes_corpus/        PDF oficiales del MINEDU, 198 MB (NO se versiona)
 ├── CONF_ESP32_ROBOT/      firmware (git propio, 8 commits, Fases 0-3 cerradas)
 ├── docs/PLAN_RAG_QUECHUA.md        plan de la fase actual
+├── docs/PRD_HITO_II.md, docs/KANBAN_HITO_II.md, docs/PLAN_UNIDAD_III.md
 ├── registros/             binarios buenos + hash + log del monitor
+├── MANUAL_SISTEMA.md      manual del sistema (qué es y cómo se levanta)
 ├── scripts_medir_embeddings.py      batería de pares quechua↔español
-├── scripts_verificar_entorno.py     qué hay instalado
+├── scripts_medir_plan_b*.py         Plan B: diccionario / modelo / final
+├── scripts_verificar_referencia.py  comprueba la batería contra Wiktionary
+├── scripts_extraer_quechua.py       extrae el corpus de los PDF del MINEDU
 ├── .venv/                 Python 3.14 + fastembed + scikit-learn
 └── ESTADO.md              este archivo
 ```
+
+> **Todo esto vive en la rama `principal`** del repositorio remoto
+> `SamiIllayuq-web/yachayBot.git`. `main` es el Hito II y queda intacto
+> (el informe cita su SHA-256).
 
 **Falta reconstruir en el servidor:** `almacen/`, `web/`, `conocimiento/`,
 `robot/`, `voz/`, `alembic/`, `server.py`, los tests (182) y los `.bat` de

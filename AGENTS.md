@@ -101,9 +101,21 @@ prometas inferencia real ni validaciones que requieran esas herramientas.
 
 ## Git
 
-- Rama: `main`. Remoto: `origin` → `https://github.com/SamiIllayuq-web/yachayBot.git`
-- Tags: `v1.0-sqlite` (la v1 congelada, con el SHA-256 que cita el informe).
-  `v2.0-postgres` se crea al cerrar el Hito II.
+- Rama de trabajo: **`principal`** (la carpeta limpia, con la base de
+  conocimiento y la fase de RAG en quechua). Remoto: `origin` →
+  `https://github.com/SamiIllayuq-web/yachayBot.git`.
+- `main` (commit `db002e7`) es el **Hito II** y queda **intacto**: el
+  informe cita el SHA-256 del `server.py` de la v1 y ese artefacto tiene
+  que seguir disponible. `principal` tiene a `main` como ancestro.
+- El **firmware tiene su propio repositorio git** en
+  `CONF_ESP32_ROBOT/` (rama propia, 8 commits). Sus commits no se
+  mezclan con los del servidor: el servidor es la carpeta de este
+  repositorio, el firmware es otro repositorio anidado.
+- Tags: `v1.0-sqlite` (la v1 congelada, con el SHA-256 que cita el
+  informe). `v2.0-postgres` se crea al cerrar el Hito II.
+- `MANUAL_SISTEMA.md` = **manual del sistema**: qué es, qué hace cada
+  carpeta y cómo se levanta el robot y el dashboard. Es la lectura de
+  entrada para quien no conoce el proyecto.
 - El informe `YACHAYBOT_IA.docx` cita el SHA-256 de `server.py` de la v1
   (`f61e63c8...`). Ese archivo no debe modificarse ni eliminarse sin
   actualizar antes el informe.

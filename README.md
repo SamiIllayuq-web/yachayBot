@@ -8,6 +8,13 @@ el agente docente consulta ese historial.
 Esta es la **versión 2**: el almacén único es PostgreSQL. La base SQLite de
 la v1 queda como histórico y respaldo (el sistema ya no escribe en ella).
 
+> **¿Primera vez con el sistema?** Lee **[`MANUAL_SISTEMA.md`](MANUAL_SISTEMA.md)**:
+> qué es, qué hace cada carpeta y cómo se levanta el robot y el dashboard.
+> Este README es la guía de instalación paso a paso para Windows.
+
+> **Rama de trabajo:** `principal`. `main` conserva el Hito II congelado
+> (el informe cita su SHA-256).
+
 ## Requisitos
 
 | Componente | Versión | Nota |
