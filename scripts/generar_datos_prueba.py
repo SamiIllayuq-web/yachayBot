@@ -249,6 +249,53 @@ def generar_registros(dias: int, semilla: int) -> list[dict]:
                 }
             )
 
+    return _asegurar_registro_reciente(registros)
+
+
+def _asegurar_registro_reciente(registros: list[dict]) -> list[dict]:
+    """Garantiza que el registro mas reciente sea de hoy o de ayer.
+
+    Sin esto, si hoy es fin de semana el ultimo registro queda del viernes
+    (hace 3 dias) y el panel, que filtra por 30 dias, no lo ve. El test
+    `test_04` lo exige: el dato mas reciente tiene que ser de hoy o ayer.
+
+    Se anade UN registro al principio con la hora actual, no se cambia el
+    resto: el patron semanal se respeta igual.
+    """
+    if not registros:
+        return registros
+
+    ahora = datetime.now()
+    mas_reciente = max(
+        datetime.fromisoformat(r["fecha"]) for r in registros
+    )
+    if (ahora - mas_reciente).days <= 1:
+        return registros
+
+    area = list(PREGUNTAS)[0]
+    pregunta = PREGUNTAS[area][0]
+    tema = clasificar_tema(pregunta)
+    registros.insert(
+        0,
+        {
+            "fecha": ahora.isoformat(timespec="seconds"),
+            "pregunta": pregunta,
+            "pregunta_normalizada": pregunta.lower().strip(),
+            "respuesta": RESPUESTAS.get(tema),
+            "origen_respuesta": "llm",
+            "tema": tema,
+            "idioma": detectar_idioma(pregunta),
+            "estado": "Respondida",
+            "ms_subida": 200,
+            "ms_stt": 1200,
+            "ms_respuesta": 1800,
+            "ms_tts": 800,
+            "ms_total": 3800,
+            "audio_guardado": False,
+            "archivo_audio": None,
+            "detalle_error": None,
+        },
+    )
     return registros
 
 
@@ -295,7 +342,9 @@ def main() -> int:
     from almacen.repositorio import RepositorioInteracciones
     from almacen.sesiones import sesion_datos
 
-    registros = generar_registros(argumentos.dias, argumentos.semilla)
+    registros = _asegurar_registro_reciente(
+        generar_registros(argumentos.dias, argumentos.semilla)
+    )
 
     with sesion_datos() as sesion:
         # La base de pruebas puede quedarse con la version de Alembic
