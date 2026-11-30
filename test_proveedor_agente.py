@@ -91,6 +91,55 @@ class DiagnosticoDelError(unittest.TestCase):
         )
 
 
+class ProveedorDeLaRutaWeb(unittest.TestCase):
+    """La ruta /api/agente debe usar el proveedor que existe.
+
+    El default estaba fijado en "ollama" dentro de la ruta, ignorando la
+    logica de `_proveedor_por_defecto`. Con Ollama no instalado, el agente
+    respondia 503 "Ollama no esta instalado" aunque la clave de MiniMax
+    estuviera disponible en clave.txt.
+
+    Es el mismo bug que tenia `6_ARRANCAR_AGENTE.bat`: el default debe
+    salir de un solo sitio.
+    """
+
+    def test_01_la_ruta_no_fija_ollama_a_mano(self):
+        """El default de la ruta debe salir de `_proveedor_por_defecto`.
+
+        Se busca el patron que realmente rompe: el fallback "ollama" como
+        valor por defecto de `os.environ.get`. Un simple `'"ollama"'` en el
+        codigo no sirve: puede aparecer en un comentario.
+        """
+        import inspect
+
+        from web import agente as modulo
+
+        fuente = inspect.getsource(modulo.registrar_agente)
+        self.assertNotIn(
+            'YACHAYBOT_AGENT_PROVIDER", "ollama"',
+            fuente,
+            "la ruta web fija el proveedor a mano en vez de resolverlo",
+        )
+        self.assertIn(
+            "_proveedor_por_defecto()",
+            fuente,
+            "la ruta web no usa la resolucion comun de proveedor",
+        )
+
+    def test_02_el_proveedor_se_resuelve_como_en_el_resto(self):
+        """Sin variable de entorno y sin Ollama, debe resolverse MiniMax."""
+        import shutil
+
+        from web.agente import ModeloHTTP
+
+        if shutil.which("ollama"):
+            self.skipTest("Ollama esta instalado: el default puede ser ollama")
+
+        with patch.dict(os.environ, {}, clear=True):
+            modelo = ModeloHTTP(key="k")
+        self.assertNotEqual(modelo.provider, "ollama")
+
+
 class MensajeDeLaHerramienta(unittest.TestCase):
     """El resultado de la herramienta debe llevar `tool_call_id`.
 

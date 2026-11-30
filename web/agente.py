@@ -455,8 +455,16 @@ def registrar_agente(app, key_loader=lambda: ""):
             if request.content_length and request.content_length > 12000:
                 raise AgentError("Solicitud demasiado extensa.", 413, "datos_invalidos")
             config = validar(request.get_json(silent=True))
+            # El proveedor se resuelve con la MISMA logica que usa el resto
+            # del sistema (`_proveedor_por_defecto`): lo que diga el
+            # entorno, luego Groq si hay clave, luego MiniMax si hay clave.
+            # Antes estaba fijado "ollama" a mano aqui, asi que con Ollama
+            # no instalado la ruta respondia 503 aunque la clave de
+            # MiniMax estuviera disponible en clave.txt.
             provider = app.config.get(
-                "AGENTE_PROVIDER", os.environ.get("YACHAYBOT_AGENT_PROVIDER", "ollama")
+                "AGENTE_PROVIDER",
+                os.environ.get("YACHAYBOT_AGENT_PROVIDER", "").strip().lower()
+                or ModeloHTTP._proveedor_por_defecto(),
             )
             model = app.config.get("AGENTE_MODELO")
             if model is None:
