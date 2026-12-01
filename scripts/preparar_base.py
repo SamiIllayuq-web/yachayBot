@@ -218,7 +218,8 @@ def main() -> int:
     print("-" * 60)
     print(f"Interacciones registradas: {total}")
     print("-" * 60)
-    print("Listo. Ahora abre 2_ARRANCAR.bat")
+    print("Listo. Ahora arranca el servidor con:")
+    print("  .venv/bin/python server.py")
     return 0
 
 

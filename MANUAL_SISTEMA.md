@@ -171,31 +171,40 @@ viva es PostgreSQL.
 
 ## 4. Cómo se levanta
 
-### Opción A — Windows (la entrega oficial)
+### Linux (el único flujo soportado)
 
-Los archivos `.bat` hacen todo en orden. Se ejecuta **en la carpeta donde
-están**, con doble clic:
-
-| Orden | Script | Qué hace |
-|---|---|---|
-| 1 | `1_INSTALAR.bat` | Instala las dependencias (`requirements.txt`) y descarga la voz de Piper |
-| 2 | `1b_PREPARAR_BASE.bat` | Crea la base `yachaybot`, aplica el esquema con Alembic e importa el histórico de la v1. **Repetible** |
-| 3 | `2_ARRANCAR.bat` | **Arranca el servidor.** Deja esta ventana abierta |
-| 4 | `4_ABRIR_DASHBOARD.bat` | Abre el panel en el navegador |
-
-Requisitos: **Python 3.10+** y **PostgreSQL 16+** instalado y con el
-servicio arrancado (en *servicios de Windows*).
-
-> `2_ARRANCAR.bat` pide la clave de Groq si no encuentra `clave.txt`. Con
-> MiniMax, el archivo lleva el formato `minimax=la_clave`.
-
-### Opción B — Linux (desarrollo)
+Windows quedó fuera de alcance: no hay scripts `.bat`, todo se hace con
+comandos.
 
 ```bash
 cd ~/Downloads/agentYachayBot
-.venv/bin/python -m scripts.preparar_base          # crea la base y aplica el esquema
-.venv/bin/python server.py                          # arranca el servidor
+
+# 1. Dependencias (solo la primera vez)
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python descargar_voz.py
+
+# 2. PostgreSQL arrancado
+sudo systemctl start postgresql        # si no responde
+
+# 3. Base de datos: crea, aplica el esquema y migra el histórico.
+#    Repetible.
+.venv/bin/python -m scripts.preparar_base
+
+# 4. Arranca el servidor. Deja esta terminal abierta.
+.venv/bin/python server.py
 ```
+
+El **log del servidor** queda en `datos/servidor.log`. Para seguirlo:
+
+```bash
+tail -f datos/servidor.log
+```
+
+> **El log va a un archivo, no a la terminal, a propósito.** Si el servidor
+> se arranca con el stdout en un pipe sin lector, cada `print()` falla y
+> las rutas devuelven 500: el firmware lo reporta como "frase ignorada".
+> Por eso `registrar_log()` nunca deja escapar un error de escritura.
 
 En otra terminal, para comprobar que está arriba:
 
@@ -231,8 +240,8 @@ Otras pantallas:
 1. El ESP32 y la laptop deben estar en la **misma red**.
 2. La IP de la laptop debe coincidir con `SERVER_BASE_URL` en el
    firmware (`CONF_ESP32_ROBOT/main/`).
-3. El puerto **8000** tiene que estar abierto en el firewall de Windows
-   (`5_ABRIR_FIREWALL.bat` lo hace).
+3. El puerto **8000** tiene que estar abierto en el firewall:
+   `sudo ufw allow 8000/tcp` (si usas `ufw`).
 4. Se enciende el robot. Debería oírse la palabra de activación y, tras
    hablar, el robot responde.
 
@@ -305,17 +314,14 @@ Un LLM que consulta el historial y redacta borradores.
 
 ## 7. Pruebas
 
-182 pruebas, en la raíz del proyecto:
+218 pruebas, en la raíz del proyecto:
 
 ```bash
-# Linux
 .venv/bin/python -m unittest test_robot test_almacen test_agente \
   test_integracion test_web test_ciclo test_audio test_minimax \
   test_conocimiento test_datos_prueba test_proveedor_agente \
-  test_conocimiento_panel test_wake_word
-
-# Windows
-7_PROBAR_AGENTE.bat
+  test_conocimiento_panel test_wake_word test_quechua \
+  test_traducir_quechua test_pipeline_robot test_log_roto test_stt_local
 ```
 
 Sin clave de Groq ni de Ollama las pruebas **siguen verdes**: los modelos

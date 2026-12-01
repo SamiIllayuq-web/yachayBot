@@ -72,8 +72,8 @@ daba ninguna pista del motivo real.
 | # | Qué | Mecanismo | Commit |
 |---|---|---|---|
 | 1 | El mensaje de la herramienta llevaba `tool_name` en vez de `tool_call_id` | MiniMax responde **400** ("tool id not found"), y el 400 se reportaba como "no se pudo conectar": el síntoma apuntaba a la clave cuando el problema era el formato | `86118ca` |
-| 2 | `6_ARRANCAR_AGENTE.bat` forzaba `YACHAYBOT_AGENT_PROVIDER=ollama` | Ollama no está instalado → 503 "Ollama no está instalado" aunque la clave de MiniMax estuviera disponible | `6545dc5` |
-| 3 | `2_ARRANCAR.bat` copiaba `clave.txt` entero a `GROQ_API_KEY` | Con el formato `proveedor=clave` mandaba `minimax=sk-cp-...` como Bearer → **401**, y la variable de entorno anulaba la clave buena | `6545dc5` |
+| 2 | El script de arranque de la v1 forzaba `YACHAYBOT_AGENT_PROVIDER=ollama` | Ollama no está instalado → 503 "Ollama no está instalado" aunque la clave de MiniMax estuviera disponible | `6545dc5` |
+| 3 | El script de arranque copiaba `clave.txt` entero a `GROQ_API_KEY` | Con el formato `proveedor=clave` mandaba `minimax=sk-cp-...` como Bearer → **401**, y la variable de entorno anulaba la clave buena | `6545dc5` |
 | 4 | `test_datos_prueba` fallaba (preexistente) | Hoy es lunes y el generador deja 0-1 registros los fines de semana: el más reciente quedaba de hace 2 días y el panel (filtro 30 días) no lo veía | `68de16b` |
 
 **Verificado con la API real**, no con dobles:
@@ -89,7 +89,7 @@ daba ninguna pista del motivo real.
 
 | # | Qué | Mecanismo | Commit |
 |---|---|---|---|
-| 1 | `/api/agente` devolvía **503 "Ollama no está instalado"** | El default de la ruta estaba **fijado en `"ollama"`**, ignorando `_proveedor_por_defecto()`. Es el **mismo bug** que tenía `6_ARRANCAR_AGENTE.bat`: el default del proveedor estaba duplicado en dos sitios | `6f12b9f` |
+| 1 | `/api/agente` devolvía **503 "Ollama no está instalado"** | El default de la ruta estaba **fijado en `"ollama"`**, ignorando `_proveedor_por_defecto()`. Es el **mismo bug** que tenía el arranque por script de la v1: el default del proveedor estaba duplicado en dos sitios | `6f12b9f` |
 | 2 | El **404** y los 503 en el navegador | El servidor llevaba **13 minutos corriendo con el código viejo** (arrancó a las 09:21; el commit fue a las 09:34). Los 503 eran del bug 1; el 404 era de esa versión, que no tenía la ruta bien registrada | reiniciar el servidor |
 
 **Verificación con el servidor real** (arrancado en el 8000, no con el test
@@ -103,6 +103,28 @@ client):
 > **servidor viejo**. Antes de buscar un bug en el código, comparar la
 > hora de arranque del proceso con la del último commit
 > (`ps -o lstart= -p <pid>` y `git log -1 --format=%cd`).
+
+---
+
+## 0f. Windows queda fuera: los `.bat` del servidor se BORRARON (4ª tanda)
+
+**Decisión de Giordan (2026-11-30):** el desarrollo es **solo en Linux**.
+"Que no nos confundamos y mantengamos mejor el contexto."
+
+**Borrados (repo del servidor):** `1_INSTALAR.bat`,
+`1b_PREPARAR_BASE.bat`, `2_ARRANCAR.bat`, `3_PROBAR.bat`,
+`4_ABRIR_DASHBOARD.bat`, `5_ABRIR_FIREWALL.bat`, `6_ARRANCAR_AGENTE.bat`,
+`7_PROBAR_AGENTE.bat` y `scripts/escribir_bat.py`.
+
+**NO se tocaron los del firmware** (`CONF_ESP32_ROBOT/build.bat` y
+`flash.bat`): ese repo tiene git propio y su propio ritmo. Siguen ahí.
+
+**También se reescribieron** `README.md`, `MANUAL_SISTEMA.md` y
+`README_AGENTE.md` con el flujo Linux real (venv, `.venv/bin/python`), y se
+quitaron las referencias al firewall de Windows y a los `set VAR=valor`.
+
+> **Regla:** no volver a proponer scripts de Windows, ni reconstruirlos, ni
+> mencionarlos como alternativa. Todo el flujo va por comandos de Linux.
 
 ---
 
@@ -363,8 +385,8 @@ agentYachayBot/
 > (el informe cita su SHA-256).
 
 **Falta reconstruir en el servidor:** `almacen/`, `web/`, `conocimiento/`,
-`robot/`, `voz/`, `alembic/`, `server.py`, los tests (182) y los `.bat` de
-Windows. Todo está en `respaldo/`. Ver §4 del plan.
+`robot/`, `voz/`, `alembic/`, `server.py` y los tests (182). Todo está en
+`respaldo/`. Ver §4 del plan.
 
 ---
 

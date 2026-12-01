@@ -437,7 +437,7 @@ que escribe en la base de pruebas y **nunca** en la de producción.
 
 | Error | Causa | Atendido |
 |---|---|---|
-| Agente 503 "no se pudo conectar" | El default del proveedor estaba **duplicado**: en la ruta web y en el `.bat` de Windows, ambos con `"ollama"` a mano | Sí: ahora sale de un solo sitio (`_proveedor_por_defecto`) |
+| Agente 503 "no se pudo conectar" | El default del proveedor estaba **duplicado**: en la ruta web y en el arranque por script, ambos con `"ollama"` a mano | Sí: ahora sale de un solo sitio (`_proveedor_por_defecto`) |
 | Agente 400 por el tool call | `tool_name` en vez de `tool_call_id` | Sí |
 | Robot mudo (audio de 0 bytes) | El STT por defecto era Groq y no hay clave de Groq | Sí: gana el proveedor que tenga clave |
 | El razonamiento en inglés se leía al niño | MiniMax cierra el `<think>` como `</mm:think>` (carácter de ancho cero) y el parser solo buscaba `</think>` | Sí: se corta cualquier cierre de razonamiento |

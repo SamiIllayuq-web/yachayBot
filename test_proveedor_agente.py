@@ -99,8 +99,8 @@ class ProveedorDeLaRutaWeb(unittest.TestCase):
     respondia 503 "Ollama no esta instalado" aunque la clave de MiniMax
     estuviera disponible en clave.txt.
 
-    Es el mismo bug que tenia `6_ARRANCAR_AGENTE.bat`: el default debe
-    salir de un solo sitio.
+    Es el mismo bug que traia el arranque por script de la v1: el default
+    debe salir de un solo sitio.
     """
 
     def test_01_la_ruta_no_fija_ollama_a_mano(self):

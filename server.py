@@ -983,6 +983,6 @@ if __name__ == "__main__":
     print("Wake word: POST /wake | Preguntas: POST /talk | Prueba: GET /ping")
     print(f"Base de datos: {url_datos()}")
     print(f"Guardar audio: {'SI' if GUARDAR_AUDIO else 'NO (recomendado)'}")
-    print("La hora de Windows debe estar configurada para Peru.")
+    print(f"Log del servidor: {RUTA_LOG}")
     print("=" * 64)
     app.run(host="0.0.0.0", port=PUERTO, threaded=True)

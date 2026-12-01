@@ -1,14 +1,33 @@
 # YACHAYBOT con agente de apoyo docente
 
-## Inicio en Windows
+## Inicio en Linux
 
-1. Descomprime el proyecto en otra carpeta para conservar tu instalación anterior.
-2. Instala dependencias con `1_INSTALAR.bat`, si todavía no están instaladas.
-3. Para usar Groq, conserva tu `clave.txt` original junto a `server.py`, o define `GROQ_API_KEY`. El paquete actualizado no contiene claves privadas.
-4. Ejecuta `6_ARRANCAR_AGENTE.bat` y elige proveedor. Puedes seguir utilizando los scripts anteriores para el robot.
-5. Abre <http://127.0.0.1:8000/agente>, o pulsa **Abrir agente docente** desde el panel.
-6. Escribe tu solicitud; elige informe o actividades, tema y fechas. Para los datos históricos de agosto, marca **Todo el historial**. Para actividades indica grado y cantidad.
-7. Revisa el borrador, la tabla calculada con Python y las referencias `[ID n]` antes de usarlo.
+1. Instala las dependencias (si todavía no están):
+
+   ```bash
+   cd /home/saminillayuq/Downloads/agentYachayBot
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   ```
+
+2. Para usar Groq, conserva tu `clave.txt` original junto a `server.py`, o
+   define `GROQ_API_KEY`. El paquete actualizado no contiene claves privadas.
+
+3. Arranca el servidor:
+
+   ```bash
+   .venv/bin/python server.py
+   ```
+
+4. Abre <http://127.0.0.1:8000/agente>, o pulsa **Abrir agente docente** desde
+   el panel.
+
+5. Escribe tu solicitud; elige informe o actividades, tema y fechas. Para los
+   datos históricos de agosto, marca **Todo el historial**. Para actividades
+   indica grado y cantidad.
+
+6. Revisa el borrador, la tabla calculada con Python y las referencias `[ID n]`
+   antes de usarlo.
 
 ## Proveedor del agente docente: MiniMax
 
@@ -18,10 +37,10 @@ unos 2 segundos. **No necesitas instalar nada más.**
 
 Si prefieres Groq:
 
-```text
-set YACHAYBOT_AGENT_PROVIDER=groq
-set YACHAYBOT_AGENT_MODEL=openai/gpt-oss-20b
-python server.py
+```bash
+export YACHAYBOT_AGENT_PROVIDER=groq
+export YACHAYBOT_AGENT_MODEL=openai/gpt-oss-20b
+.venv/bin/python server.py
 ```
 
 Groq necesita conexión y una clave válida. El robot conserva su proveedor
@@ -36,7 +55,7 @@ Ollama **no está instalado** y no es necesario. Si algún día lo quieres
 como alternativa local, instala desde <https://ollama.com/download> y en
 una terminal:
 
-```text
+```bash
 ollama pull qwen3:4b
 ollama serve
 ```
@@ -47,10 +66,10 @@ con herramientas. Si la aplicación de Ollama ya está abierta, no ejecutes
 otro servidor en el mismo puerto. Descargar el modelo requiere internet y
 espacio disponible; la memoria y velocidad deben comprobarse en tu equipo.
 
-```text
-set YACHAYBOT_AGENT_PROVIDER=ollama
-set YACHAYBOT_AGENT_MODEL=qwen3:4b
-python server.py
+```bash
+export YACHAYBOT_AGENT_PROVIDER=ollama
+export YACHAYBOT_AGENT_MODEL=qwen3:4b
+.venv/bin/python server.py
 ```
 
 > Ojo: la clave de MiniMax está en `clave.txt`. **No copies ese archivo a
@@ -60,8 +79,8 @@ python server.py
 
 ## Pruebas reproducibles
 
-```text
-python -m unittest -v test_agente.py test_integracion.py
+```bash
+.venv/bin/python -m unittest -v test_agente test_integracion
 ```
 
 La suite usa bases temporales y modelos simulados, sin consumir APIs. Comprueba 27 escenarios del agente y cinco de integración con el servidor. Los casos del agente cubren escenarios de herramientas, filtros, citas, fechas, autorización, errores, límites y conservación de datos. Las evidencias incluyen resultados separados para las pruebas automáticas, la integración con `server.py` y los intentos con servicios reales. No confundir los contratos HTTP simulados con inferencia real.

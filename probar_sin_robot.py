@@ -14,7 +14,8 @@ def grabar(segundos, mensaje):
     try:
         import sounddevice as sd
     except ImportError:
-        print("Falta sounddevice. Ejecuta 1_INSTALAR.bat")
+        print("Falta sounddevice. Instala las dependencias con:")
+        print("  .venv/bin/pip install -r requirements.txt")
         sys.exit(1)
 
     print(f"{mensaje} ({segundos} segundos)...")

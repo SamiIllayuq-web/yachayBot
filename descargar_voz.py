@@ -27,4 +27,5 @@ for extension in (".onnx", ".onnx.json"):
             archivo.write(bloque)
     print(f"Lista: {salida} ({os.path.getsize(salida) / 1e6:.1f} MB)")
 
-print("Voz lista. Ahora ejecuta 2_ARRANCAR.bat")
+print("Voz lista. Ahora arranca el servidor con:")
+print("  .venv/bin/python server.py")
