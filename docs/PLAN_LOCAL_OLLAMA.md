@@ -197,28 +197,34 @@ rojo → implementación → refactor. 1 commit atómico por rebanada.
 | **Riesgo** | Bajo. El remoto es el respaldo y no se toca. **Suite: 223/223 OK** |
 | **Trampa medido** | Piper mete ruido aleatorio en cada síntesis: dos corridas no son comparables. El script sintetiza **una vez** y guarda el PCM para que la única variable sea la escala |
 
-### R2 — Base de datos desde cero con 25 preguntas de prueba
+### R2 — Base de datos desde cero con 25 preguntas de prueba — ✅ **HECHA** (2026-12-01, commit `5d53a00`)
 
 | | |
 |---|---|
-| **Qué** | Esquema limpio (mismas tablas y atributos) + 25 filas: **20 quechua chanka de Huancavelica** + 5 español, de tema escolar de primaria |
-| **Por qué** | Hoy `tema` es "Otros" en el 72 % de las filas (46 de 64): el clasificador local es débil y no sirve para analítica |
-| **Detalle 1** | `tema` debe salir de `clasificar_tema()` (regla del proyecto: *el campo que el sistema calcula, se calcula con el sistema*), **ampliando `CATEGORIAS_TEMATICAS` con vocabulario quechua** |
-| **Detalle 2** | Las 20 preguntas en quechua **redactadas con vocabulario del corpus oficial** (del `corpus_quechua_minedu.json`, no de memoria). Frecuencias medidas del corpus: pacha (69), hatun (76), qillqay (57), ruray (37), rimay (36), llaqta (36), yaku (30), wasi (29), warmi (18), hawa (17), llamkay (17), kawsay (33), yachay (33), ruray (37), allin (44) |
+| **Qué** | Bases `yachaybot` y `yachaybot_test` borradas y recreadas. 25 filas: **20 quechua chanka de Huancavelica** + 5 español, tema escolar de primaria. **Una sola carpeta de datos: `datos/`** (se borraron `bd/` y la copia SQLite) |
+| **Por qué** | Antes: 64 filas con el 72 % en "Otros" (46 de 64). El clasificador local era débil y no servía para analítica |
+| **Detalle 1** | El `tema` sale de `clasificar_tema()` (regla del proyecto: *el campo que el sistema calcula, se calcula con el sistema*). **R3 se hizo antes que R2 por esto**: sin el vocabulario quechua (commit `bc8d548`), las 20 filas quechua habrían caído en "Otros" igual |
+| **Detalle 2** | Las 20 preguntas en quechua **redactadas con el vocabulario del corpus oficial** (`corpus_quechua_minedu.json`, no de memoria) |
 | **Detalle 3** | Las 5 en español: tema escolar de primaria, de las áreas de `CATEGORIAS_TEMATICAS` |
-| **Test** | `test_datos_prueba.py`: 25 filas, 20 con `idioma == "Quechua"`, 20 con `tema` ≠ "Otros", 5 con `idioma == "Español"` |
-| **Verificador** | `psql -d yachaybot -c "select idioma, tema, count(*) from interacciones group by 1,2"` |
-| **Decisión abierta** | ¿Se borra `yachaybot` y se recrea, o se hace una migración que trunque? (ver §6, pregunta 3) |
+| **Test** | `test_base_limpia.py`: 14 casos — 25 filas, 20 con `idioma == "Quechua"`, 5 con `"Español"`, **0 en `tema == "Otros"`**, tema/idioma/respuesta/fechas/tiempos coherentes, y la tabla de PostgreSQL con los mismos conteos |
+| **Verificador** | `psql -d yachaybot -c "select idioma, tema, count(*) from interacciones group by 1,2"` → **25 filas, 0 en Otros** |
+| **Decisión cerrada** | Borrar y recrear (no truncar), **una sola carpeta**: `datos/`. Ver §6.1 |
+| **Dependencias arregladas** | `RUTA_BASE_SQLITE` fuera de `almacen/config.py` y de `almacen/__init__.py`; `scripts/migrar_sqlite_a_postgres.py` borrado; su llamada en `preparar_base.py` reemplazada por la carga de los 25 datos; `test_integracion.py` reescrito sin SQLite |
+| **Medido** | `/ping` → `interacciones_guardadas: 25`. Panel real HTTP 200 con los seis temas. Suite 258/258 |
+| **Fuera de alcance** | El esquema de las tablas no cambia; no se versionan dumps (son regenerables con `pg_dump`); el firmware no se toca |
 
-### R3 — Clasificador temático que entienda quechua
+### R3 — Clasificador temático que entienda quechua — ✅ **HECHA** (2026-12-01, commit `bc8d548`)
 
 | | |
 |---|---|
-| **Qué** | Ampliar `CATEGORIAS_TEMATICAS` en `robot/cerebro.py` con vocabulario quechua chanka, por área |
-| **Por qué** | Medido: `"maypi llaqta"` → "Otros"; `"kaypi papata mikhuykunan"` → "Otros" |
-| **Test** | `test_robot.py`: las 20 preguntas quechua de R2 clasifican bien y `detectar_idioma` dice "Quechua" |
-| **Verificador** | `.venv/bin/python -c "from robot.cerebro import clasificar_tema; ..."` con las 25 preguntas |
-| **Ojo** | No romper el fix EX05 (coincidencia por palabra completa) ni `PALABRAS_CORTAS_EXCLUIDAS` |
+| **Qué** | `robot/cerebro.py` gana `CATEGORIAS_QUECHUA`: una lista por área escolar con **36 palabras verificadas contra el corpus oficial del MINEDU** |
+| **Por qué** | Medido: `"maypi llaqta"` → "Otros"; `"kaypi papata mikhuykunan"` → "Otros". El 72 % de las filas caía en "Otros" |
+| **Mecanismo** | El quechua flexiona (`qillqana` / `qillqasqa` / `qillqaq`): para texto **ya detectado como quechua** la coincidencia es por raíz. En español sigue siendo por palabra completa, así que el fix EX05 no se rompe y "similar"/"intimo" no se colan |
+| **Fuente** | `scripts/extraer_vocabulario_quechua.py` valida contra `corpus_quechua_minedu.json` y sale con exit 0; `test_robot_quechua.py` falla si se cuela una palabra inventada. **No se escribe de memoria** |
+| **Test** | `test_robot_quechua.py`: 16 casos — vocabulario contra el corpus, sin palabras genéricas ni colisiones con el español, clasificación de las 6 áreas en quechua, detección de idioma y no-rotura del español |
+| **Verificador** | `.venv/bin/python scripts/extraer_vocabulario_quechua.py` → exit 0, 36/36 palabras en el corpus |
+| **Ojo** | Los números quechuas (`hayka`, `iskay`, `kimsa`, `nispa`) son **marcas de idioma**: sin ellos, "iskay hayka rurayta" se guardaba como español |
+| **Riesgo** | Bajo. Suite 258/258 verdes |
 
 ### R4 — El cerebro del robot puede hablar con Ollama (sin cambiar de comportamiento)
 

@@ -7,7 +7,92 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-11-30 (5ª tanda — fase local)
+**Última actualización:** 2026-12-01 (6ª tanda — base limpia + vocabulario quechua)
+
+---
+
+## 0h. ESTADO ACTUAL (2026-12-01): R3 y R2 CERRADAS
+
+> **Lo que sigue son R4 y R5** (la rama `ollama` de la boca del robot y
+> del agente). Se leen en `docs/PLAN_LOCAL_OLLAMA.md` §5.
+
+**Commits de esta tanda:**
+
+| Commit | Qué |
+|---|---|
+| `bc8d548` | Vocabulario quechua del corpus del MINEDU en el clasificador (R3) |
+| `5d53a00` | Base única: borrar y recrear con 25 filas (R2) |
+| `fad99b9` | El agente responde: el tope de tokens cortaba la respuesta |
+
+**R3 — clasificador temático que entienda quechua. ✅ CERRADA**
+
+- `robot/cerebro.py` gana `CATEGORIAS_QUECHUA`: una lista por área escolar
+  (Matemática, Comunicación, Ciencias naturales, Ciencias sociales,
+  Convivencia, Lenguas y quechua) con **36 palabras verificadas contra el
+  corpus oficial del MINEDU** (`corpus_quechua_minedu.json`).
+- No se escriben de memoria: `scripts/extraer_vocabulario_quechua.py` valida
+  contra el corpus y sale con exit 0; `test_robot_quechua.py` falla si se
+  cuela una palabra inventada.
+- El quechua flexiona (`qillqana` / `qillqasqa` / `qillqaq` son la misma
+  raíz), así que para texto **ya detectado como quechua** la coincidencia es
+  por raíz. En español sigue siendo por palabra completa (el fix EX05 no se
+  rompe): "similar" e "intimo" no se colan.
+- Los números quechuas (`hayka`, `iskay`, `kimsa`, `nispa`) son marcas de
+  idioma: sin ellos, "iskay hayka rurayta" se guardaba como español.
+
+**R2 — base única con 25 filas. ✅ CERRADA**
+
+- Las bases `yachaybot` y `yachaybot_test` se **borraron y recrearon**.
+- `yachaybot` tiene **25 filas: 20 en quechua + 5 en español, 0 en "Otros"**
+  (antes: 64 filas con 46 en "Otros", el 72 %).
+- **Una sola carpeta de datos: `datos/`.** Se borraron `bd/` (3 dumps) y la
+  copia SQLite `datos/yachaybot.db` (SHA `54fbc3d4…`, recuperable del ZIP
+  de entrega). Respaldo previo en `/tmp/yachaybot_antes_de_borrar.sql`.
+- `scripts/preparar_base.py` ahora carga los 25 datos de prueba (ya no
+  migra el histórico de la v1).
+- El esquema de las tablas **no cambia**.
+
+**El bug que apareció al verificar (arreglado en `fad99b9`):**
+
+`/api/agente` devolvía **502 "respuesta_vacia"** con la base nueva. El
+síntoma apuntaba a la clave, pero la API estaba sana:
+
+- MiniMax-M3 usa **2324 tokens de razonamiento** antes de redactar.
+- Con `max_tokens=2400` la respuesta llegaba truncada (`finish_reason:
+  length`) y **sin cerrar el bloque de razonamiento**; el parser solo
+  buscaba `</think>`, así que su segunda regla (descartar lo que quede) se
+  comía la respuesta entera.
+- Con `max_tokens=8000`: `finish_reason: stop` y respuesta completa.
+
+El parser ahora corta en **cualquier** cierre (`</mm:think>` con ancho
+cero también) y distingue "no hay razonamiento" de "razonamiento abierto sin
+cerrar" (eso devuelve vacío a propósito: es preferible un 502 a que el
+docente lea el razonamiento del modelo).
+
+**Verificado con output real:**
+
+| Qué | Resultado |
+|---|---|
+| `psql` en `yachaybot` | 25 filas · 20 Quechua + 5 Español · **0 en "Otros"** |
+| `/ping` | HTTP 200, `interacciones_guardadas: 25` |
+| `/dashboard?dias=0` | HTTP 200, 27 KB, los seis temas en el HTML |
+| `POST /api/agente` | HTTP 200, `estado: "borrador"`, 25 consultas con citas `[ID n]` reales |
+| Suite | **258/258 verdes** |
+
+**Pendientes fáciles (hechos en esta tanda):** commits, bitácora, plan.
+
+**Lo que NO se hizo (queda para la próxima sesión):**
+
+| # | Qué | Nota |
+|---|---|---|
+| 1 | **R4** — rama `ollama` en la boca del robot (`server.py`) | `grep ollama server.py` → vacío. Usar `/v1/chat/completions` |
+| 2 | **R5** — rama `ollama` en el agente (`web/agente.py`) | hoy usa `/api/chat`, que usa `tool_name` y el proyecto exige `tool_call_id` |
+| 3 | Probar el robot **conectado** | `/wake` → `/talk` → audio; luego borrar las filas de la demo y dejar el conteo en 25 |
+| 4 | `ESTADO.md` §0g y `docs/PLAN_LOCAL_OLLAMA.md` §5, marcar R2/R3 como hechas | pendiente |
+
+> **Ojo con la demo:** cada `POST /talk` inserta una fila en
+> `yachaybot`. Al terminar, borrar las de la demo y verificar que el
+> conteo vuelve a **25** (no 52: la base se recreó).
 
 ---
 
