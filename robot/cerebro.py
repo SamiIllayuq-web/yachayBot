@@ -187,13 +187,54 @@ CATEGORIAS_TEMATICAS = {
         "codigo", "inteligencia artificial", "celular", "wifi", "sensor",
     ),
     "Lenguas y quechua": (
-        "quechua", "runa simi", "allinllachu", "imaynalla", "sulpayki",
-        "idioma", "traducir", "traduccion",
+        "quechua", "qichwa", "runa simi", "allinllachu", "imaynalla",
+        "sulpayki", "idioma", "traducir", "traduccion",
     ),
     "Convivencia y bienestar": (
         "amistad", "amigo", "familia", "respeto", "violencia", "bullying",
         "acoso", "miedo", "triste", "tristeza", "enojado", "salud",
         "higiene", "alimentacion", "emocion", "convivencia",
+    ),
+}
+
+# ----------------------------- Vocabulario quechua -----------------------------
+
+# Las areas escolares, en quechua chanka de Huancavelica.
+#
+# La fuente es el CORPUS OFICIAL del MINEDU
+# (`corpus_quechua_minedu.json`): cada palabra de estas listas esta
+# verificada contra el corpus por `scripts/extraer_vocabulario_quechua.py`, y
+# `test_robot_quechua.py` falla si se cuela una que no este.
+#
+# Las entradas pueden ser RAICES: en quechua las palabras se flexionan
+# ("qillqana", "qillqasqa", "qillqaq"), asi que la raiz "qillqa" cubre las
+# tres. La coincidencia es por prefijo de palabra, y eso es seguro porque
+# esta lista SOLO se aplica a texto que ya se detecto como quechua: el
+# español nunca se clasifica con ella.
+#
+# No entran las palabras genericas ("kay" = ese, "allin" = bueno, "runa" =
+# persona, "pacha" = mundo) ni las que colisionan con el espanol ("papa" =
+# patata, "inti" = sol, "mama" = madre).
+CATEGORIAS_QUECHUA = {
+    "Matemática": (
+        "hayka", "wata", "nispa", "iskay", "kimsa",
+    ),
+    "Comunicación": (
+        "rimay", "rimaq", "qillqa", "qillqaq", "qillqana", "qillqasqa",
+        "suti", "yuraq", "nawichay", "qatipanay", "yachayniy",
+    ),
+    "Ciencias naturales": (
+        "yaku", "qucha", "hawa", "chiri", "allpa", "uywa", "misi", "aycha",
+        "mikuy", "sara", "wayra",
+    ),
+    "Ciencias sociales": (
+        "nawpa pacha", "chiqa", "qullqi", "llamkay",
+    ),
+    "Convivencia y bienestar": (
+        "ayllu", "munay",
+    ),
+    "Lenguas y quechua": (
+        "qichwa", "simi", "qichwa simi",
     ),
 }
 
@@ -222,10 +263,54 @@ def _coincide_palabra(termino: str, tokens: set, limpio: str) -> bool:
     return termino in tokens
 
 
+def _coincide_raiz(termino: str, limpio: str) -> bool:
+    """Indica si una RAIZ quechua aparece al inicio de alguna palabra.
+
+    En quechua las palabras se flexionan: "qillqana", "qillqasqa",
+    "qillqaq" son la misma raiz. La coincidencia por prefijo de palabra
+    cubre las tres, a diferencia de la coincidencia exacta.
+
+    Se usa SOLO sobre texto ya detectado como quechua: en espanol, "simi"
+    esta dentro de "similar" y "inti" dentro de "intimo", y el prefijo
+    equivocaria.
+    """
+    return re.search(rf"\b{re.escape(termino)}", limpio) is not None
+
+
 def clasificar_tema(texto: str) -> str:
-    """Devuelve la categoria tematica de una consulta."""
+    """Devuelve la categoria tematica de una consulta.
+
+    Dos caminos:
+
+    - Texto en espanol: se usa `CATEGORIAS_TEMATICAS` con coincidencia por
+      palabra completa (el fix EX05).
+    - Texto en quechua: se usa `CATEGORIAS_QUECHUA` con coincidencia por
+      raiz, porque el quechua flexiona. Si ninguna area quechua encaja, se
+      vuelve al catalogo espanol, que tambien tiene su seccion de
+      quechua.
+    """
     limpio = normalizar_texto(texto)
     tokens = set(limpio.split())
+
+    if detectar_idioma(texto) == "Quechua":
+        mejor_tema = "Otros"
+        mejor_puntaje = 0
+        for tema, palabras in CATEGORIAS_QUECHUA.items():
+            puntaje = 0
+            for palabra in palabras:
+                termino = normalizar_texto(palabra)
+                if " " in termino:
+                    coincide = termino in limpio
+                else:
+                    coincide = _coincide_raiz(termino, limpio)
+                if coincide:
+                    puntaje += 2 if " " in termino else 1
+            if puntaje > mejor_puntaje:
+                mejor_tema = tema
+                mejor_puntaje = puntaje
+        if mejor_puntaje > 0:
+            return mejor_tema
+
     mejor_tema = "Otros"
     mejor_puntaje = 0
 
