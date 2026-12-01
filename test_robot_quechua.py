@@ -124,6 +124,7 @@ class TestClasificacionEnQuechua(unittest.TestCase):
             "hayka ruraykuna kunan",
             "kimsa nispa ruray kunan",
             "hayka wata kunan",
+            "iskay hayka rurayta qillqay",
         ):
             with self.subTest(frase=frase):
                 self.assertEqual(clasificar_tema(frase), "Matemática")

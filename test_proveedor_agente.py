@@ -238,5 +238,77 @@ class MensajeDeLaHerramienta(unittest.TestCase):
             json.loads(mensaje["content"])
 
 
+class TopeDeTokensYParserDelAgente(unittest.TestCase):
+    """El tope de tokens debe alcanzar el razonamiento del modelo.
+
+    MEDIDO con la API real y la base limpia (20 filas en quechua): MiniMax-M3
+    usa 2324 tokens de razonamiento. Con `max_tokens=2400` la respuesta llega
+    truncada (`finish_reason: length`) y SIN cerrar el bloque de razonamiento,
+    asi que el parser descarta el texto entero y el agente responde 502
+    "respuesta vacia" aunque la API este perfectamente bien.
+
+    Con `max_tokens=8000` la respuesta llega con `finish_reason=stop` y el
+    cierre del razonamiento presente.
+    """
+
+    def _cuerpo_enviado(self, provider):
+        capturados = {}
+
+        class RespuestaFalsa:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {
+                    "choices": [
+                        {"message": {"role": "assistant", "content": "hola"}}
+                    ]
+                }
+
+        def post(url, json=None, headers=None, timeout=None):
+            capturados["body"] = json
+            return RespuestaFalsa()
+
+        with patch("web.agente.requests.post", side_effect=post):
+            ModeloHTTP(provider=provider, key="k")([{"role": "user", "content": "hola"}])
+        return capturados["body"]
+
+    def test_01_minimax_tiene_tope_para_el_razonamiento(self):
+        """El tope debe dejar respirar al razonamiento del modelo."""
+        body = self._cuerpo_enviado("minimax")
+        self.assertGreaterEqual(
+            body["max_tokens"],
+            8000,
+            "el tope de tokens no alcanza para el razonamiento: la respuesta "
+            "llega truncada y el agente responde 'respuesta vacia'",
+        )
+
+    def test_02_groq_tiene_tope_para_el_razonamiento(self):
+        body = self._cuerpo_enviado("groq")
+        self.assertGreaterEqual(body["max_completion_tokens"], 8000)
+
+    def test_03_el_parser_sobrevive_al_cierre_raro_de_minimax(self):
+        """MiniMax a veces cierra con `</mm:think>` (ancho cero).
+
+        El parser viejo solo buscaba `</think>`: con el cierre raro, su
+        segunda regla (descartar lo que quede) se comia la respuesta entera.
+        """
+        contenido = "<think>razonamiento</mm:think>\n\nBorrador [ID 1]."
+        limpio = ModeloHTTP._limpiar_razonamiento(contenido)
+        self.assertEqual(limpio, "Borrador [ID 1].")
+
+    def test_04_sin_razonamiento_devuelve_el_texto(self):
+        self.assertEqual(ModeloHTTP._limpiar_razonamiento("Borrador."), "Borrador.")
+
+    def test_05_razonamiento_sin_cerrar_no_llega_al_docente(self):
+        """Si el modelo no cierra el bloque, no se muestra nada.
+
+        Peor que una respuesta vacia: el docente leeria el razonamiento del
+        modelo en vez del borrador.
+        """
+        contenido = "<think>razonamiento que no se cierra y sigue"
+        self.assertEqual(ModeloHTTP._limpiar_razonamiento(contenido), "")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

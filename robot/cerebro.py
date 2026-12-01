@@ -355,6 +355,9 @@ MARCAS_EXACTAS = (
     "man", "pi", "kay", "inti", "mayu", "rumi", "mana", "hina", "chiri",
     "yacu", "ukhu", "hawa", "sipas", "wawa", "huri", "yuraq", "wasi",
     "allin", "puka", "runa", "warmi", "qhari", "chay", "kunan", "sacha",
+    # Los numeros quechuas: no existen en espanol y son la marca de una
+    # pregunta de matematica en quechua ("hayka wata" = cuantos anos).
+    "iskay", "kimsa", "hayka", "nispa",
 )
 
 MARCAS_RAIZ = (

@@ -186,15 +186,27 @@ class ModeloHTTP:
         MiniMax-M3 razona en el mismo campo de la respuesta: el texto llega
         como "<think>...</think>\\n\\nRespuesta". Si no se quita, el agente
         leeria su propio pensamiento en vez del borrador docente.
+
+        El cierre NO siempre es `</think>`: a veces es `</mm:think>` (con
+        un caracter de ancho cero). Por eso se corta en CUALQUIER cierre de
+        razonamiento, no solo en el conocido.
+
+        Si el bloque no se cierra (la respuesta llega truncada por el tope
+        de tokens), se descarta TODO: es preferible un 502 "respuesta
+        vacia" a que el docente lea el razonamiento del modelo.
         """
         if not contenido:
             return ""
-        limpio = re.sub(
-            r"<think>.*?</think>", "", contenido, flags=re.DOTALL | re.IGNORECASE
-        )
-        # Si el modelo no cierra el bloque, se descarta lo que quede.
-        limpio = re.sub(r"^<think>.*$", "", limpio, flags=re.DOTALL | re.IGNORECASE)
-        return limpio.strip()
+        # Sin bloque de razonamiento: el texto es la respuesta.
+        if not re.search(r"<think>", contenido, flags=re.IGNORECASE):
+            return contenido.strip()
+        # Cortar en cualquier cierre: "</think>", "</mm:think>", etc.
+        partes = re.split(r"</[^<>]*think>", contenido, flags=re.IGNORECASE)
+        if len(partes) == 1:
+            # Abrio el bloque pero no lo cerro: el razonamiento esta sin
+            # terminar. Se descarta todo.
+            return ""
+        return partes[-1].strip()
 
     @staticmethod
     def _ollama_instalado() -> bool:
@@ -276,12 +288,18 @@ class ModeloHTTP:
                     "configuracion",
                 )
             headers["Authorization"] = "Bearer " + self.key
+            # El tope debe dejar respirar al razonamiento del modelo.
+            # MEDIDO con la API real y la base limpia: MiniMax-M3 usa 2324
+            # tokens de razonamiento. Con 2400 la respuesta llegaba
+            # truncada (`finish_reason: length`) y sin cerrar el bloque de
+            # razonamiento, asi que el parser la descartaba entera y el
+            # agente respondia 502 "respuesta vacia" con la API sana.
             if self.provider == "minimax":
                 # MiniMax ignora `temperature` y `max_completion_tokens`:
                 # se envia solo lo que acepta su API compatible.
-                body["max_tokens"] = 2400
+                body["max_tokens"] = 8000
             else:
-                body.update(temperature=0.2, max_completion_tokens=2400)
+                body.update(temperature=0.2, max_completion_tokens=8000)
             url = self.base.rstrip("/") + "/chat/completions"
         try:
             r = requests.post(url, json=body, headers=headers, timeout=(5, self.timeout))
