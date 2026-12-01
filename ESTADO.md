@@ -126,6 +126,29 @@ quitaron las referencias al firewall de Windows y a los `set VAR=valor`.
 > **Regla:** no volver a proponer scripts de Windows, ni reconstruirlos, ni
 > mencionarlos como alternativa. Todo el flujo va por comandos de Linux.
 
+### `bd/` NO es un duplicado de `datos/` (medido, no supuesto)
+
+Se plantea la idea de borrar `bd/` por tener "la misma función" que
+`datos/`. **No es así**, y se verificó restaurando de verdad:
+
+| | `bd/` (3 dumps SQL, 40 KB) | `datos/` (gitignored) |
+|---|---|---|
+| Qué es | esquema + datos + completo de PostgreSQL | log del servidor, bitácora del agente, SQLite de la v1 |
+| ¿Restaura? | **Sí, probado**: esquema+datos → **52 filas, id máx 57** | No aplica (es SQLite) |
+| ¿En git? | **Sí** | No (`.gitignore`) |
+
+Además `bd/datos_yachaybot.sql` **es data-only**: restaurado solo, falla
+(`relation "public.interacciones_id_seq" does not exist`). Hay que aplicar
+`esquema_yachaybot.sql` **antes**, o usar `yachaybot_completo.sql`.
+
+> **Regla:** `bd/` es la fuente de verdad de qué filas son originales
+> (52 filas, id máximo **57**). Antes de borrar filas de `yachaybot`,
+> comparar con el dump. `datos/yachaybot.db` (SHA `54fbc3d4…`, el que cita
+> el informe) es la SQLite de la v1: **no sustituye a los dumps**.
+
+**Sí se borró** la base PostgreSQL muerta `yachaybot_demo_t7` (51 filas,
+nadie la usaba; respaldo en `/tmp/demo_t7_respaldo.sql`).
+
 ---
 
 ## 0. Estado de la demo (2026-11-30, lo último)

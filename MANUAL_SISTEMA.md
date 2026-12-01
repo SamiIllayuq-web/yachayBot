@@ -152,20 +152,43 @@ tocan a mano.
 | `diagnosticar_agente_minimax.py` | Muestra el error real del agente |
 | `reparar_corpus.py` / `reescribir_corpus.py` | Limpian el corpus (el validador es un test) |
 
-### `docs/` — los documentos de trabajo
+### Los documentos de trabajo
 
-| Archivo | Qué es |
+Los `docs/` del Hito II y los planes por fase **se borraron** (2026-11-30):
+ya no describían el trabajo actual y solo añadían ruido. El estado real
+vive en **`ESTADO.md`** (la bitácora) y en la skill del proyecto.
+
+| Documento | Qué es |
 |---|---|
-| `PLAN_RAG_QUECHUA.md` | El plan de la fase actual: RAG en quechua, corpus y analítica |
-| `docs/PRD_HITO_II.md` | Documento de destino del Hito II |
-| `docs/KANBAN_HITO_II.md` | El tablero de trabajo del Hito II |
-| `docs/PLAN_UNIDAD_III.md` | El plan de la Unidad III (base de conocimiento) |
+| `ESTADO.md` | **La bitácora viva**: estado real, decisiones, bloqueos, próximos pasos |
+| `MANUAL_SISTEMA.md` | Este manual: qué es el sistema y cómo se levanta |
+| `FLUJO_ROBOT_Y_REVISIONES.md` | El flujo para conectar el robot + las respuestas a las revisiones |
+| `matt.txt` | La metodología de trabajo (fuente de verdad del CÓMO) |
 
 ### `bd/` — el respaldo de la base
 
 Dumps SQL: el esquema solo, los datos solo, y el completo. Sirven para
 reconstruir la base en otra máquina. **No son la base viva**: la base
 viva es PostgreSQL.
+
+**Son la fuente de verdad de qué filas son originales** (52 filas, id
+máximo **57**). Antes de borrar filas de `yachaybot`, comparar con
+`bd/datos_yachaybot.sql`.
+
+Para restaurar:
+
+```bash
+# El dump de datos es data-only: el esquema va PRIMERO.
+psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/esquema_yachaybot.sql
+psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/datos_yachaybot.sql
+
+# O el dump completo, que ya trae las dos cosas:
+psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/yachaybot_completo.sql
+```
+
+> `datos/` **no** sustituye a `bd/`: es el log del servidor, la bitácora
+> del agente y la SQLite de la v1 (`yachaybot.db`, el SHA `54fbc3d4…` que
+> cita el informe). La base viva es PostgreSQL.
 
 ---
 
