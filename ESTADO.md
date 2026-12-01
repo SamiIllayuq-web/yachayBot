@@ -1,12 +1,58 @@
 # ESTADO — YACHAYBOT (servidor, carpeta limpia)
 
 > **Bitácora viva.** Si se acaba el contexto o se cierra la sesión, la próxima
-> sesión empieza leyendo **este archivo**, luego `docs/PLAN_RAG_QUECHUA.md`.
+> sesión empieza leyendo **este archivo**, luego
+> `docs/PLAN_LOCAL_OLLAMA.md` (fase actual: 100 % local con Ollama).
 > Actualizar al cerrar cada fase.
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-11-30 (3ª tanda)
+**Última actualización:** 2026-11-30 (5ª tanda — fase local)
+
+---
+
+## 0g. FASE ACTUAL: 100 % LOCAL con Ollama (2026-11-30, 5ª tanda)
+
+> **El plan de esta fase está en `docs/PLAN_LOCAL_OLLAMA.md`.** Se lee
+> PRIMERO. Resumen para no releer todo:
+
+**Decisión de Giordan:** el robot y el agente docente deben funcionar **sin
+internet y sin servidor externo**. Se acepta **qwen2.5:3b** como único
+modelo local (el 7b no cabe en los 4 GB de VRAM).
+
+**Lo que YA está hecho y verificado:**
+
+| # | Qué | Evidencia |
+|---|---|---|
+| 1 | **Ollama v0.40.19 instalado SIN sudo** en `~/opt/ollama` | El tarball trae `lib/ollama/cuda_v12/` → no hace falta CUDA del sistema ni root |
+| 2 | Servicio levantado | `curl http://127.0.0.1:11434/api/version` → 200 |
+| 3 | **`qwen2.5:3b` descargado** | `ollama list` → 1.9 GB; ocupa **2746 MiB / 4096 MiB** de VRAM |
+| 4 | Script reproducible | `scripts/instalar_ollama_local.sh` |
+| 5 | Suite verde antes de tocar nada | `Ran 208 tests ... OK` |
+| 6 | **BUG #1 medido: la escala del audio en el STT local** | `voz/asr_local.py:_a_muestras()` deja el float CRUDO. Medido: crudo → `'¡Muchas gracias!'`; `/32768` o normalizado por pico → `'¿Cuántos números hay del 1 al 10?'`. El docstring que lo justifica está **equivocado** |
+| 7 | **El wake word local NO reconoce el nombre** con el audio crudamente escalado | `'¿Cómo?'` → wake NO; con `/32768` → `'Yachaybot, que hora es?'` → wake SÍ. Hoy funciona de rebote porque `/wake` cae al remoto (MiniMax) |
+| 8 | **BUG #2 medido: 635 palabras partidas en el corpus quechua** | "S iminchikta" → "Siminchikta". El regex que lo arregla sin tocar el español está en el plan §4. **No bloquea nada hoy** (el corpus quechua no alimenta los embeddings) |
+| 9 | **El 3b en quechua degenera en repetición** | `Kulli! Yapuyta rini kawsay, kawsayta imayna sumaqta. Yapuyta rini kawsay, kawsayta imayna sumaqta.` MiniMax no repite. Mitigaciones en el plan §2 |
+| 10 | **Whisper en CUDA: 1,35 s vs 5,86 s en CPU** | Necesita `LD_LIBRARY_PATH=~/opt/ollama/lib/ollama/cuda_v12`. Transcribe igual de mal → confirma que el defecto es la escala, no el dispositivo |
+| 11 | La boca del robot **no tiene rama `ollama`** | `grep ollama server.py` → vacío. Solo Groq/MiniMax |
+| 12 | La rama `ollama` del agente usa `/api/chat` | La ruta `/api/chat` de Ollama usa `tool_name`; el proyecto exige `tool_call_id` (MiniMax da 400 sin él). La ruta `/v1/chat/completions` sí lo usa |
+
+**Respuesta a la pregunta de Giordan ("¿el robot sigue funcionando?"):**
+**SÍ.** El contrato HTTP con el ESP32 no se toca. El matiz: para que el
+wake word sobreviva sin internet hay que arreglar el bug #1 (hoy el wake
+word local está roto y el robot despierta por el respaldo remoto).
+
+**Base de datos:** Giordan quiere empezar de cero con 25 filas de prueba
+(**20 en quechua chanka de Huancavelica + 5 en español**, tema escolar de
+primaria), conservando solo el esquema (tablas y atributos). La forma
+exacta (truncar vs recrear) está como decisión abierta en el plan §6.
+
+**Verificador de la base:** `psql -d yachaybot -c "select idioma, tema,
+count(*) from interacciones group by 1,2"`
+
+**Nota:** `yachaybot` tiene **64 filas, id máx 92** (52 originales de la v1
++ 12 de la demo del 30-11). `bd/datos_yachaybot.sql` sigue siendo la fuente
+de verdad de las filas originales y **no se toca**.
 
 ---
 
@@ -56,8 +102,11 @@ daba ninguna pista del motivo real.
    `a6eea62`). Es la transcripción del taller de Matt Pocock (100 KB).
    AGENTS.md, MANUAL_SISTEMA.md y la skill apuntan a ella.
 3. **El agente docente usa MiniMax. Ollama NO se instala** (decisión
-   explícita). MiniMax ya funciona: 2,2 s por respuesta, clave en
-   `clave.txt`. Ollama queda como opción documentada, no instalada.
+   explícita del 2026-11-30, **REVERTIDA el mismo día por otra decisión**:
+   ver §0g y `docs/PLAN_LOCAL_OLLAMA.md` — ahora Ollama SÍ se instala en
+   `~/opt/ollama`, sin sudo, y se trabaja hacia 100 % local). MiniMax
+   sigue siendo el proveedor por defecto hasta que el local gane en
+   calidad. Ollama queda instalado como opción documentada.
 4. **Ahorrar tokens**: no re-investigar lo que ya está en `ESTADO.md` o en
    la skill. No re-descubrir el entorno. Plan primero, implementación
    después, y **solo lo suficiente para que funcione**; lo perfecto se

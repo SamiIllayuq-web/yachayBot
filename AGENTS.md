@@ -20,12 +20,13 @@ en qué commit y con qué cambios sin commitear está el árbol.
 ## Fuentes de verdad (en este orden)
 
 | Archivo | Para qué sirve |
-|---------|----------------|
+|--------|----------------|
 | `matt.txt` | **La metodología de trabajo.** Fuente de verdad del CÓMO. Transcripción del taller de Matt Pocock. |
 | `ESTADO.md` | **Bitácora viva.** Estado real, bloqueos, decisiones, próximos pasos. Actualizarla al cerrar cada rebanada. |
+| `docs/PLAN_LOCAL_OLLAMA.md` | **Plan de la fase actual:** 100 % local (Ollama + Whisper local + base limpia). Se lee después de `ESTADO.md`. |
 | `AGENTS.md` | Este archivo: reglas no negociables y estructura. |
 | `MANUAL_SISTEMA.md` | Qué es el sistema, qué hace cada carpeta, cómo se levanta el robot y el dashboard. |
-| `docs/PLAN_RAG_QUECHUA.md` | Plan de la fase actual (RAG en quechua, corpus, analítica). |
+| `docs/PLAN_RAG_QUECHUA.md` | ⚠️ **BORRADO** (commit `2ba8a32`). Las referencias en `ESTADO.md` y `MANUAL_SISTEMA.md` a este archivo son **colgantes**: el plan vivo es ahora `docs/PLAN_LOCAL_OLLAMA.md`. No lo reconstruyas. |
 | `README_AGENTE.md` | Instrucciones de uso del agente docente y sus límites. |
 
 > **El informe `.docx` ya no existe.** Se borró por decisión de Giordan
