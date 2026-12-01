@@ -113,8 +113,11 @@ daba ninguna pista del motivo real.
    **No se reconstruye ni se actualiza.** Si una tarea parece exigirlo, la
    tarea está mal planteada: preguntar.
 2. **`matt.txt` es la fuente de verdad del CÓMO** (versionado, commit
-   `a6eea62`). Es la transcripción del taller de Matt Pocock (100 KB).
-   AGENTS.md, MANUAL_SISTEMA.md y la skill apuntan a ella.
+   `a6eea62`). Es la transcripción del taller de Matt Pocock (100 KB ≈ 25K
+   tokens: **no la releas completa**). AGENTS.md, MANUAL_SISTEMA.md y la
+   skill apuntan a ella. El digest que sí se carga está en la skill
+   `ai-driven-development-workflow` → `references/metodologia-matt.md`
+   (las 18 reglas que cambian el COMO + la tabla de ahorro de tokens).
 3. **El agente docente usa MiniMax. Ollama NO se instala** (decisión
    explícita del 2026-11-30, **REVERTIDA el mismo día por otra decisión**:
    ver §0g y `docs/PLAN_LOCAL_OLLAMA.md` — ahora Ollama SÍ se instala en
