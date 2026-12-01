@@ -83,7 +83,7 @@ voz/        Audio del robot (STT/TTS). Pendiente de poblar: la lógica de
 web/        Rutas Flask. panel.py (dashboard, API, CSV) · agente.py
             (agente docente con herramientas de solo lectura).
 conocimiento/ Base de conocimiento: corpus, embeddings, búsqueda.
-scripts/    Utilidades: migrar_sqlite_a_postgres.py, generar_datos_prueba.py.
+scripts/    Utilidades: preparar_base.py, generar_datos_prueba.py.
 alembic/    Versionado del esquema de la base.
 evidencias/ Resultados de pruebas que respaldan el trabajo.
 docs/       PRD, Kanban y plan de la fase actual.
@@ -96,20 +96,21 @@ que falta un módulo.
 
 ```bash
 cd /home/saminillayuq/Downloads/agentYachayBot
-.venv/bin/python -m unittest test_robot test_almacen test_agente test_integracion test_web test_ciclo test_audio test_minimax test_conocimiento test_datos_prueba test_proveedor_agente test_conocimiento_panel test_wake_word test_quechua test_traducir_quechua test_pipeline_robot
-.venv/bin/python -m alembic upgrade head
-.venv/bin/python -m scripts.migrar_sqlite_a_postgres
+.venv/bin/python -m unittest test_robot test_almacen test_agente test_integracion test_web test_ciclo test_audio test_minimax test_conocimiento test_datos_prueba test_proveedor_agente test_conocimiento_panel test_wake_word test_quechua test_traducir_quechua test_pipeline_robot test_escala_stt test_stt_local test_log_roto test_robot_quechua test_base_limpia
+.venv/bin/python -m scripts.preparar_base
 ```
 
 PostgreSQL 18.6 en `127.0.0.1:5432`, rol `postgres`. Bases: `yachaybot`
-(producción, 52 filas) y `yachaybot_test` (pruebas). El driver es **psycopg
-v3**, no psycopg2.
+(producción, 25 filas de prueba) y `yachaybot_test` (pruebas). El driver es
+**psycopg v3**, no psycopg2.
 
-**No hay** Ollama instalado, ni `gh` CLI, ni acceso al socket de Docker. No
-prometas inferencia real ni validaciones que requieran esas herramientas.
+**No hay** `gh` CLI ni acceso al socket de Docker. No prometas validaciones
+que requieran esas herramientas.
 
 **El proveedor por defecto es MiniMax** (texto y STT). Groq se usa solo si hay
-clave de Groq. Ollama queda como opción futura, no instalada.
+clave de Groq. **Ollama SÍ está instalado** (en `~/opt/ollama`, sin sudo, con
+`qwen2.5:3b`): es la ruta del plan de 100 % local, pero MiniMax sigue siendo
+el default porque el 3b degenera en repetición en quechua.
 
 ## Git
 
@@ -128,7 +129,10 @@ clave de Groq. Ollama queda como opción futura, no instalada.
 
 ## Cuidado con la base de producción
 
-`yachaybot` tiene 52 filas y son datos reales de la v1. **Ningún test escribe
-en ella.** Todo test que escriba apunta a `yachaybot_test` por variable de
-entorno. Antes de borrar filas, comparar con el dump
-`bd/datos_yachaybot.sql`: es la fuente de verdad de qué filas son originales.
+`yachaybot` se **borró y se recreó** en R2 (2026-11-30): tiene 25 filas de
+prueba (20 en quechua + 5 en español), no datos reales de la v1. **Ningún
+test escribe en ella.** Todo test que escriba apunta a `yachaybot_test` por
+variable de entorno.
+
+**Una sola carpeta de datos:** `datos/`. No hay `bd/` ni copia en SQLite:
+el historial vive en PostgreSQL y los respaldos se hacen con `pg_dump`.

@@ -1,19 +1,21 @@
-"""Genera interacciones de prueba coherentes para el panel y el agente.
+"""Genera las 25 filas de la base limpia (R2).
 
-El historial real de la v1 tiene 51 registros de agosto de 2026 y el filtro
-por defecto del panel son 30 dias: por eso el panel sale vacio. Estos datos
-de prueba cubren el periodo reciente para que el docente vea el panel con
-contenido, y anaden consultas de los temas del corpus de conocimiento.
+La base de la v1 tenia 64 filas y el 72 % caia en "Otros" (46 de 64): el
+clasificador no entendia quechua. R2 borra y recrea la base con datos que
+si sirvan para el panel:
 
-Coherencia: el tema de cada registro lo calcula el clasificador real del
-robot (`robot.cerebro.clasificar_tema`), no se escribe a mano. Las
-respuestas se eligen por el tema que resulto, de modo que el texto de la
-respuesta y la categoria de la fila siempre cuadran. Las preguntas de esta
-lista estan escritas con el vocabulario que el clasificador reconoce
-(comprobado con `clasificar_tema`), para que el area declarada sea la real.
+- 20 filas en quechua chanka de Huancavelica, redactadas con el
+  vocabulario del CORPUS OFICIAL del MINEDU (`corpus_quechua_minedu.json`),
+  no de memoria.
+- 5 filas en espanol, de tema escolar de primaria.
 
-Los registros son ficticios pero consistentes: fecha, tema, idioma, estado
-y tiempos corresponden a lo que un robot educativo realista registra. El
+Coherencia: el `tema` de cada fila lo calcula el clasificador real del robot
+(`robot.cerebro.clasificar_tema`), no se escribe a mano. Las respuestas se
+eligen por el tema que resulto, de modo que el texto de la respuesta y la
+categoria de la fila siempre cuadran.
+
+Los registros son ficticios pero consistentes: fecha, tema, idioma, estado y
+tiempos corresponden a lo que un robot educativo realista registra. El
 objetivo es que los agregados del panel y los borradores del agente se
 puedan revisar con datos creibles.
 
@@ -23,6 +25,7 @@ No se tocan los datos reales: se escribe en la base de pruebas
 Uso:
     python -m scripts.generar_datos_prueba
     python -m scripts.generar_datos_prueba --base yachaybot --reemplazar
+    python -m scripts.generar_datos_prueba --base-limpia --base yachaybot
 """
 
 import argparse
@@ -37,9 +40,11 @@ sys.path.insert(0, str(BASE_DIR))
 
 from robot.cerebro import clasificar_tema, detectar_idioma  # noqa: E402
 
+# --------------------------------------------------------------------------
 # Preguntas agrupadas por area. Cada una esta redactada con el vocabulario
 # que el clasificador del robot reconoce, de modo que el area declarada
 # coincide con el tema que el sistema le asigna.
+# --------------------------------------------------------------------------
 PREGUNTAS = {
     "Matemática": [
         "explicame que es una fraccion",
@@ -131,6 +136,53 @@ PREGUNTAS = {
     ],
 }
 
+# Las 20 preguntas de la base limpia, en quechua chanka de Huancavelica.
+#
+# Cada palabra viene del CORPUS OFICIAL del MINEDU
+# (`corpus_quechua_minedu.json`): no se escribe de memoria. `test_base_limpia.py`
+# comprueba que cada una clasifica bien Y que se detecta como quechua, asi
+# que una palabra inventada rompe la suite en vez de colarse en la base.
+#
+# La redaccion es de un nino de primaria: frases cortas, vocabulario del
+# aula, con la pregunta al final ("yuraqta" = al abanico, "kunan" = ahora).
+PREGUNTAS_QUECHUA = [
+    # Matematica
+    "hayka ruraykuna kunan",
+    "kimsa nispa ruray kunan",
+    "hayka wata kunan",
+    "iskay hayka rurayta qillqay",
+    # Comunicacion
+    "rimay qillqay yuraqta",
+    "qillqasqa uchuyta yuraqta",
+    "suti qillqana rimayta kunan",
+    "qillqaq nawichayta yuraqta",
+    "rimayta qichwa simita yuraqta",
+    # Ciencias naturales
+    "chiri yaku qucha kunan",
+    "inti tarpuy allpa kunan",
+    "wayra hawa kunan",
+    "uywa aycha mikuyta kunan",
+    "sara uywa mikuyta kunan",
+    # Ciencias sociales
+    "nawpa pachapi runa llamkayta",
+    "qullqi llamkayta kunan",
+    "chiqa yachayta kunan",
+    # Convivencia
+    "ayllu munayta kunan",
+    # Lenguas y quechua
+    "qichwa siminchikta yuraqta",
+    "qichwa simita qillqana yuraqta",
+]
+
+# Las 5 en espanol: tema escolar de primaria, de las areas del catalogo.
+PREGUNTAS_ESPANOL = [
+    "explicame que es una fraccion",
+    "como se hace un resumen",
+    "que es un atomo",
+    "como se programa un robot",
+    "me siento triste",
+]
+
 # Respuestas plausibles por tema. El indice es el tema que devuelve el
 # clasificador, no el area de la lista: asi el texto y la fila cuadran.
 RESPUESTAS = {
@@ -175,8 +227,107 @@ RESPUESTAS = {
 }
 
 
+def _registro(
+    momento: datetime,
+    pregunta: str,
+    estado: str,
+    ms_stt: int,
+    ms_respuesta: int,
+    ms_tts: int,
+    ms_subida: int,
+) -> dict:
+    """Construye un registro con el tema y el idioma calculados por el robot."""
+    tema = clasificar_tema(pregunta)
+    idioma = detectar_idioma(pregunta)
+    return {
+        "fecha": momento.isoformat(timespec="seconds"),
+        "pregunta": pregunta,
+        "pregunta_normalizada": pregunta.lower().strip(),
+        "respuesta": RESPUESTAS.get(tema) if estado == "Respondida" else None,
+        "origen_respuesta": "llm" if estado == "Respondida" else "local",
+        "tema": tema,
+        "idioma": idioma,
+        "estado": estado,
+        "ms_subida": ms_subida,
+        "ms_stt": ms_stt,
+        "ms_respuesta": ms_respuesta,
+        "ms_tts": ms_tts,
+        "ms_total": ms_stt + ms_respuesta + ms_tts,
+        "audio_guardado": False,
+        "archivo_audio": None,
+        "detalle_error": (
+            "No se detecto la palabra de activacion" if estado == "No comprendida" else None
+        ),
+    }
+
+
+def generar_registros_base_limpia(semilla: int = 20261201) -> list[dict]:
+    """Las 25 filas de la base limpia: 20 quechua + 5 espanol.
+
+    Las fechas van repartidas hacia atras desde hoy, para que el panel con su
+    filtro por defecto (30 dias) las vea. La mas reciente es de hoy.
+    """
+    generador = random.Random(semilla)
+    ahora = datetime.now()
+    registros = []
+
+    # Las 20 quechua: occupy los ultimos dias lectivos, de la mas reciente a
+    # la mas antigua.
+    for indice, pregunta in enumerate(PREGUNTAS_QUECHUA):
+        dias_atras = indice * 2 + generador.choice([0, 1])
+        momento = ahora - timedelta(
+            days=dias_atras,
+            hours=generador.randint(0, 6),
+            minutes=generador.randint(0, 59),
+        )
+        # Un registro no puede estar en el futuro.
+        if momento > ahora:
+            momento = ahora - timedelta(hours=indice + 1)
+        registros.append(
+            _registro(
+                momento,
+                pregunta,
+                "Respondida",
+                ms_stt=generador.randint(800, 2500),
+                ms_respuesta=generador.randint(1200, 4800),
+                ms_tts=generador.randint(500, 1400),
+                ms_subida=generador.randint(120, 400),
+            )
+        )
+
+    # Las 5 en espanol, intercaladas para que el panel no las agrupe al
+    # final del periodo.
+    for indice, pregunta in enumerate(PREGUNTAS_ESPANOL):
+        dias_atras = indice * 5 + generador.choice([1, 2, 3])
+        momento = ahora - timedelta(
+            days=dias_atras,
+            hours=generador.randint(0, 6),
+            minutes=generador.randint(0, 59),
+        )
+        if momento > ahora:
+            momento = ahora - timedelta(hours=indice + 1)
+        registros.append(
+            _registro(
+                momento,
+                pregunta,
+                "Respondida",
+                ms_stt=generador.randint(800, 2500),
+                ms_respuesta=generador.randint(1200, 4800),
+                ms_tts=generador.randint(500, 1400),
+                ms_subida=generador.randint(120, 400),
+            )
+        )
+
+    return sorted(registros, key=lambda r: r["fecha"], reverse=True)
+
+
 def generar_registros(dias: int, semilla: int) -> list[dict]:
-    """Construye los registros de prueba, repartidos en el periodo pedido."""
+    """Construye los registros de prueba, repartidos en el periodo pedido.
+
+    Esta es la carga "de volumen" que usa `test_datos_prueba.py`: muchos
+    registros repartidos en el calendario para ver la analitica. La base
+    limpia (R2) usa `generar_registros_base_limpia`, que son 25 filas.
+    """
     generador = random.Random(semilla)
     ahora = datetime.now()
     registros = []
@@ -201,7 +352,7 @@ def generar_registros(dias: int, semilla: int) -> list[dict]:
                 microsecond=0,
             )
             # Un registro no puede estar en el futuro: si el dia es hoy y la
-            # hora todavía no llego, esa consulta todavia no ocurrio.
+            # hora todavia no llego, esa consulta todavia no ocurrio.
             if momento > ahora:
                 continue
 
@@ -328,6 +479,10 @@ def main() -> int:
         "--reemplazar", action="store_true",
         help="Borra las interacciones de la base antes de insertar.",
     )
+    analizador.add_argument(
+        "--base-limpia", action="store_true",
+        help="Escribe las 25 filas de la base limpia (R2) en vez del volumen.",
+    )
     argumentos = analizador.parse_args()
 
     url = argumentos.base
@@ -342,9 +497,12 @@ def main() -> int:
     from almacen.repositorio import RepositorioInteracciones
     from almacen.sesiones import sesion_datos
 
-    registros = _asegurar_registro_reciente(
-        generar_registros(argumentos.dias, argumentos.semilla)
-    )
+    if argumentos.base_limpia:
+        registros = generar_registros_base_limpia()
+    else:
+        registros = _asegurar_registro_reciente(
+            generar_registros(argumentos.dias, argumentos.semilla)
+        )
 
     with sesion_datos() as sesion:
         # La base de pruebas puede quedarse con la version de Alembic
@@ -373,7 +531,10 @@ def main() -> int:
 
     print(f"Interacciones generadas: {len(registros)}")
     print(f"Total en la base: {total}")
-    print(f"Periodo: ultimos {argumentos.dias} dias")
+    if argumentos.base_limpia:
+        print("Base limpia: 20 filas en quechua + 5 en espanol.")
+    else:
+        print(f"Periodo: ultimos {argumentos.dias} dias")
     return 0
 
 

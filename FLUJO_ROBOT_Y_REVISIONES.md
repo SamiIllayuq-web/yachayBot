@@ -201,10 +201,11 @@ psql -h 127.0.0.1 -U postgres -d yachaybot -tAc \
   "select count(*), max(id) from interacciones;"
 ```
 
-> **Comparar siempre con el dump antes de borrar.** `bd/datos_yachaybot.sql`
-> es la fuente de verdad de qué filas son originales. Ya pasó una vez: un
-> `delete where id > 52` borró la fila 57, que era original, y solo se
-> recuperó gracias al dump.
+> **La base se recreó desde cero en R2 (2026-11-30).** Ya no hay un dump
+> con "las filas originales": los 25 datos de prueba son los datos de la
+> base, y los genera `scripts/preparar_base.py`. Antes de borrar filas de
+> `yachaybot`, mira el conteo actual y recuerda que la base de pruebas
+> (`yachaybot_test`) es la única que puede tocar un test.
 
 ---
 

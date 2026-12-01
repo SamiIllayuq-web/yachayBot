@@ -1,4 +1,4 @@
-"""Prepara la base de PostgreSQL para la entrega en Windows.
+"""Prepara la base de PostgreSQL de YACHAYBOT.
 
 El servidor espera que la base exista y tenga el esquema. Este script hace
 los tres pasos que el docente haria a mano en `psql`, pero en un comando que
@@ -6,15 +6,16 @@ se puede repetir sin romperse:
 
 1. Crear la base `yachaybot` si no existe (y la de pruebas, opcional).
 2. Aplicar el esquema con Alembic (`alembic upgrade head`).
-3. Informar de los conteos para que el docente vea que todo quedo bien.
+3. Cargar los 25 datos de prueba de la base limpia (20 en quechua + 5 en
+   espanol) e informar de los conteos.
+
+No hace falta tener `psql` en el PATH: la conexion la abre SQLAlchemy con
+el driver `psycopg` v3, que ya es dependencia del proyecto.
 
 Uso:
     python -m scripts.preparar_base
     python -m scripts.preparar_base --sin-migrar-datos
     python -m scripts.preparar_base --base yachaybot_prueba
-
-No hace falta tener `psql` en el PATH: la conexion la abre SQLAlchemy con
-el driver `psycopg` v3, que ya es dependencia del proyecto.
 """
 
 import argparse
@@ -145,7 +146,7 @@ def main() -> int:
     analizador.add_argument(
         "--sin-migrar-datos",
         action="store_true",
-        help="No importa el historico de la v1 (SQLite) a PostgreSQL.",
+        help="No carga los datos de prueba (deja la base vacia).",
     )
     argumentos = analizador.parse_args()
 
@@ -191,22 +192,27 @@ def main() -> int:
 
     if not argumentos.sin_migrar_datos:
         print()
-        print("Migrando el historico de la v1 (SQLite) a PostgreSQL...")
+        print("Cargando los datos de prueba de la base limpia (25 filas)...")
         try:
-            from scripts.migrar_sqlite_a_postgres import (
-                RUTA_BASE_SQLITE,
-                migrar,
-            )
+            from scripts.generar_datos_prueba import generar_registros_base_limpia
 
-            resultado = migrar(RUTA_BASE_SQLITE, url)
-            print(
-                f"[migracion] {resultado['importados']} interacciones migradas. "
-                f"Verificacion: {resultado['verificacion']}."
-            )
+            from almacen.esquema import Interaccion
+            from almacen.repositorio import RepositorioInteracciones
+            from almacen.sesiones import sesion_datos
+            from sqlalchemy import delete
+
+            with sesion_datos() as sesion:
+                repositorio = RepositorioInteracciones(sesion)
+                if repositorio.contar():
+                    sesion.execute(delete(Interaccion))
+                    sesion.flush()
+                for registro in generar_registros_base_limpia():
+                    repositorio.registrar(registro)
+                sesion.commit()
+            print("[OK] 25 filas cargadas (20 en quechua + 5 en espanol).")
         except Exception as error:
-            print(f"ERROR en la migracion del historico: {error}")
+            print(f"ERROR cargando los datos de prueba: {error}")
             return 1
-        print("[OK] Historico migrado.")
 
     try:
         total = contar_interacciones(url)

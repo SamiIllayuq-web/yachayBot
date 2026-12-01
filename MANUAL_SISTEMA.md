@@ -69,9 +69,8 @@ agentYachayBot/
 ├── scripts/             ← Utilidades de línea de comandos.
 ├── docs/                ← PRD, Kanban y el plan del RAG en quechua.
 ├── evidencias/          │ 
-├── bd/                  ← Dumps SQL de la base (respaldo).
 ├── fuentes_corpus/      ← PDF oficiales del MINEDU (no se versiona).
-├── datos/               ← Base SQLite de la v1 + archivos locales (no se versiona).
+├── datos/               ← Log del servidor, bitácora del agente, respaldos (no se versiona).
 ├── voces/               ← Voz Piper (no se versiona).
 ├── CONF_ESP32_ROBOT/    ← Firmware del ESP32 (repositorio git propio).
 ├── respaldo/            ← Respaldo del proyecto anterior (no se versiona).
@@ -142,8 +141,7 @@ tocan a mano.
 | Script | Para qué |
 |---|---|
 | `configurar_clave.py` | Guarda la clave del proveedor (Groq / MiniMax) sin mostrarla |
-| `preparar_base.py` | Crea la base y aplica el esquema |
-| `migrar_sqlite_a_postgres.py` | Migra el histórico de la v1 (idempotente) |
+| `preparar_base.py` | Crea la base, aplica el esquema y carga los 25 datos de prueba |
 | `generar_embeddings.py` | Calcula el `.npy` de los vectores del corpus |
 | `generar_datos_prueba.py` | Genera interacciones coherentes para probar el panel |
 | `probar_minimax.py` | Comprueba si la clave de MiniMax responde |
@@ -165,30 +163,30 @@ vive en **`ESTADO.md`** (la bitácora) y en la skill del proyecto.
 | `FLUJO_ROBOT_Y_REVISIONES.md` | El flujo para conectar el robot + las respuestas a las revisiones |
 | `matt.txt` | La metodología de trabajo (fuente de verdad del CÓMO) |
 
-### `bd/` — el respaldo de la base
+### `datos/` — la carpeta única de datos
 
-Dumps SQL: el esquema solo, los datos solo, y el completo. Sirven para
-reconstruir la base en otra máquina. **No son la base viva**: la base
-viva es PostgreSQL.
+Contiene el log del servidor (`servidor.log`), la bitácora del agente
+(`agente_ejecuciones.jsonl`) y, si quieres, los respaldos de la base
+(`pg_dump`). **No se versiona**: es local y regenerable.
 
-**Son la fuente de verdad de qué filas son originales** (52 filas, id
-máximo **57**). Antes de borrar filas de `yachaybot`, comparar con
-`bd/datos_yachaybot.sql`.
+**Ya no hay `bd/`** ni copia en SQLite: desde R2 (decisión de Giordan,
+2026-11-30) hay **una sola base**, PostgreSQL. La base se borra y se
+recrea, y sus datos son los 25 de prueba (20 en quechua + 5 en español).
 
-Para restaurar:
+El respaldo de la base se genera cuando haga falta:
 
 ```bash
-# El dump de datos es data-only: el esquema va PRIMERO.
-psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/esquema_yachaybot.sql
-psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/datos_yachaybot.sql
-
-# O el dump completo, que ya trae las dos cosas:
-psql -h 127.0.0.1 -U postgres -d yachaybot_prueba -f bd/yachaybot_completo.sql
+pg_dump -h 127.0.0.1 -U postgres -d yachaybot > /tmp/yachaybot.sql
 ```
 
-> `datos/` **no** sustituye a `bd/`: es el log del servidor, la bitácora
-> del agente y la SQLite de la v1 (`yachaybot.db`, el SHA `54fbc3d4…` que
-> cita el informe). La base viva es PostgreSQL.
+Y para reconstruirla desde cero:
+
+```bash
+.venv/bin/python -m scripts.preparar_base
+```
+
+Ese script crea la base, aplica el esquema con Alembic, carga los 25 datos
+de prueba y verifica que la tabla `interacciones` exista donde debe.
 
 ---
 

@@ -10,12 +10,10 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Carpeta de datos locales: copia historica, audio opcional y bitacoras.
+# Carpeta de datos locales: log del servidor, bitacora del agente y
+# respaldos de la base. Es la UNICA carpeta de datos del proyecto: no hay
+# `bd/` con dumps aparte (se borro en R2, decision de Giordan).
 DATOS_DIR = Path(os.environ.get("YACHAYBOT_DATA_DIR") or (BASE_DIR / "datos"))
-
-# Base SQLite entregada en la v1. Se conserva como historico y respaldo; el
-# sistema ya no escribe en ella.
-RUTA_BASE_SQLITE = DATOS_DIR / "yachaybot.db"
 
 # Bitacora de ejecuciones del agente docente.
 RUTA_BITACORA_AGENTE = DATOS_DIR / "agente_ejecuciones.jsonl"
