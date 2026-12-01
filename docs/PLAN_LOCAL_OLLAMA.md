@@ -184,16 +184,18 @@ prerequisito de la Fase C, no como urgencia.
 Cada rebanada cruza esquema + servicio + ruta + UI + su test. TDD: test
 rojo → implementación → refactor. 1 commit atómico por rebanada.
 
-### R1 — Corregir la escala del STT local (el bug que rompe el wake word)
+### R1 — Corregir la escala del STT local (el bug que rompe el wake word) — ✅ **HECHA**
 
 | | |
 |---|---|
-| **Qué** | `voz/asr_local.py:_a_muestras()` normaliza por pico en vez de dejar el float crudo |
-| **Por qué** | Medido: crudo → `'¡Muchas gracias!'`; normalizado → `'¿Cuántos números hay del 1 al 10?'` |
-| **Test** | `test_wake_word.py`: PCM con pico bajo (volumen real del robot) debe transcribir con el nombre; y el resto de `test_wake_word.py` sigue verde |
-| **Verificador** | `.venv/bin/python scripts/medir_stt_local_vs_remoto.py` → la línea LOCAL debe parecerse al remoto |
-| **Fuera de alcance** | Cambiar el motor de STT por defecto, cambiar el contrato HTTP, tocar el firmware |
-| **Riesgo** | Bajo. El remoto es el respaldo y no se toca |
+| **Qué** | `voz/asr_local.py:_a_muestras()` normaliza por pico en vez de dejar el float crudo. **Y el docstring que justificaba el bug con una razón falsa, corregido.** |
+| **Por qué** | Mecanismo real: la división por 32768 de `faster_whisper/audio.py:69` está dentro de `decode_audio()`, que **no** se ejecuta cuando se le pasa un array numpy directo a `modelo.transcribe()` (que es lo que hace este módulo). La división nunca ocurría; el modelo recibía valores de miles y devolvía basura |
+| **Test** | `test_escala_stt.py` (5 casos): el audio llega en [-1,1], la escala es invariante al volumen del micro, el silencio no divide por cero, la forma de la señal no se deforma, y el docstring no afirma una falsedad |
+| **Verificador** | `.venv/bin/python scripts/medir_wake_local.py` |
+| **Medido** | Sin escalar: **1/3** detecciones del wake word. Con el fix: **5/5** frases y **3/3** volúmenes (pico 3480/12000/32400) |
+| **Fuera de alcance** | Cambiar el motor de STT por defecto, cambiar el contrato HTTP, tocar el firmware. **Cumplido**: no se tocó ninguno |
+| **Riesgo** | Bajo. El remoto es el respaldo y no se toca. **Suite: 223/223 OK** |
+| **Trampa medido** | Piper mete ruido aleatorio en cada síntesis: dos corridas no son comparables. El script sintetiza **una vez** y guarda el PCM para que la única variable sea la escala |
 
 ### R2 — Base de datos desde cero con 25 preguntas de prueba
 

@@ -68,13 +68,28 @@ def _cargar_modelo():
 
 
 def _a_muestras(pcm_bytes):
-    """PCM de 16 kHz a float32 CRUDO.
+    """PCM de 16 kHz a float32 NORMALIZADO por pico, en el rango [-1, 1].
 
-    faster-whisper normaliza el audio por su cuenta. Dividir aqui por
-    32768 lo deja en silencio y el modelo devuelve alucinaciones ("Aza que
-    erni se") en vez del nombre.
+    Por que se normaliza y no se divide por 32768: el ESP32 manda el audio a
+    volumen variable (el pico medido del microfono fue 3480 de 32768, pero
+    sube y baja). Dividir por 32768 deja el audio en un rango que depende
+    del volumen; normalizar por pico da SIEMPRE la misma senal para el
+    mismo sonido, sin importar a que volumen se grabo.
+
+    Por que hace falta: la division por 32768 de `faster_whisper/audio.py:69`
+    solo ocurre en `decode_audio()`, que NO se ejecuta cuando se le pasa un
+    array numpy directo a `modelo.transcribe()` (que es lo que hace este
+    modulo). Sin escalar, el modelo recibe valores de miles y devuelve
+    basura: medido, el float crudo transcribia "y no te lo dices" en vez de
+    "Yachaybot, que hora es", y el wake word local NO se detectaba.
     """
-    return np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32)
+    muestras = np.frombuffer(pcm_bytes, dtype=np.int16).astype(np.float32)
+    if muestras.size == 0:
+        return muestras
+    pico = float(np.max(np.abs(muestras)))
+    if pico <= 0.0:
+        return muestras
+    return muestras / pico
 
 
 def _transcribir(muestras, prompt=None):
