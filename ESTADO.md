@@ -42,17 +42,31 @@ modelo local (el 7b no cabe en los 4 GB de VRAM).
 wake word sobreviva sin internet hay que arreglar el bug #1 (hoy el wake
 word local está roto y el robot despierta por el respaldo remoto).
 
-**Base de datos:** Giordan quiere empezar de cero con 25 filas de prueba
-(**20 en quechua chanka de Huancavelica + 5 en español**, tema escolar de
-primaria), conservando solo el esquema (tablas y atributos). La forma
-exacta (truncar vs recrear) está como decisión abierta en el plan §6.
+**Base de datos — DECIDIDO por Giordan (2026-11-30): una sola carpeta de BD.**
+Se **borra y se recrea** la base entera (no se trunca), y **se quita `bd/`**:
+`datos/` queda como la carpeta única (log del servidor, bitácora del agente
+y respaldos). El plan exacto con el inventario de lo que se borra, las
+dependencias que hay que arreglar y el orden de ejecución está en
+`docs/PLAN_LOCAL_OLLAMA.md` §6.1. Puntos clave ya medidos:
+
+- `datos/yachaybot.db` (SQLite de la v1, SHA `54fbc3d4…` citado por el
+  informe) es **recuperable**: el ZIP de entrega
+  `cursoIA/Semana_04/yachaybot_ia.zip` lo trae con **el mismo SHA**
+  (verificado byte a byte).
+- `bd/` solo tiene 3 dumps versionados; el esquema vive en
+  `almacen/esquema.py` + `alembic/`.
+- Dependencias que hay que arreglar: `RUTA_BASE_SQLITE`
+  (`almacen/config.py:18`), `scripts/migrar_sqlite_a_postgres.py` (se
+  borra) y `test_integracion.py` (migra la v1: hay que reescribirlo).
+- Las 25 filas: **20 en quechua chanka de Huancavelica + 5 en español**,
+  tema escolar de primaria, con el vocabulario del corpus oficial del
+  MINEDU.
 
 **Verificador de la base:** `psql -d yachaybot -c "select idioma, tema,
 count(*) from interacciones group by 1,2"`
 
 **Nota:** `yachaybot` tiene **64 filas, id máx 92** (52 originales de la v1
-+ 12 de la demo del 30-11). `bd/datos_yachaybot.sql` sigue siendo la fuente
-de verdad de las filas originales y **no se toca**.
++ 12 de la demo del 30-11) hasta que se ejecute R2.
 
 ---
 
@@ -175,25 +189,30 @@ quitaron las referencias al firewall de Windows y a los `set VAR=valor`.
 > **Regla:** no volver a proponer scripts de Windows, ni reconstruirlos, ni
 > mencionarlos como alternativa. Todo el flujo va por comandos de Linux.
 
-### `bd/` NO es un duplicado de `datos/` (medido, no supuesto)
+### `bd/` SE BORRA: ahora hay una sola carpeta de BD (decisión del 2026-11-30)
 
-Se plantea la idea de borrar `bd/` por tener "la misma función" que
-`datos/`. **No es así**, y se verificó restaurando de verdad:
+**La premisa de esta sección cambió.** Antes `bd/` y `datos/` eran
+carpetas distintas con funciones distintas (`bd/` = dumps SQL versionados,
+`datos/` = log + bitácora + SQLite). **Giordan decidió (2026-11-30,
+5ª tanda): una sola carpeta de BD.** Se borra `bd/` y la base se borra y
+se recrea. Ver `docs/PLAN_LOCAL_OLLAMA.md` §6.1 (inventario, dependencias
+y orden de ejecución).
 
-| | `bd/` (3 dumps SQL, 40 KB) | `datos/` (gitignored) |
-|---|---|---|
-| Qué es | esquema + datos + completo de PostgreSQL | log del servidor, bitácora del agente, SQLite de la v1 |
-| ¿Restaura? | **Sí, probado**: esquema+datos → **52 filas, id máx 57** | No aplica (es SQLite) |
-| ¿En git? | **Sí** | No (`.gitignore`) |
+Lo que se conserva de la v1 y cómo se recupera:
 
-Además `bd/datos_yachaybot.sql` **es data-only**: restaurado solo, falla
-(`relation "public.interacciones_id_seq" does not exist`). Hay que aplicar
-`esquema_yachaybot.sql` **antes**, o usar `yachaybot_completo.sql`.
+| Se borra | Se recupera de |
+|---|---|
+| `datos/yachaybot.db` (SQLite, SHA `54fbc3d4…`) | El ZIP de entrega `cursoIA/Semana_04/yachaybot_ia.zip` lo trae con **el mismo SHA** (verificado) |
+| `datos/yachaybot.db-shm`, `-wal` | con el `.db` |
+| `bd/*.sql` (3 dumps) | El esquema vive en `almacen/esquema.py` + `alembic/`; los datos de la v1 ya no se necesitan |
 
-> **Regla:** `bd/` es la fuente de verdad de qué filas son originales
-> (52 filas, id máximo **57**). Antes de borrar filas de `yachaybot`,
-> comparar con el dump. `datos/yachaybot.db` (SHA `54fbc3d4…`, el que cita
-> el informe) es la SQLite de la v1: **no sustituye a los dumps**.
+Lo que se **conserva** y se muda a la carpeta única: `datos/servidor.log`
+y `datos/agente_ejecuciones.jsonl`.
+
+> **Regla:** antes de ejecutar R2, hacer `pg_dump -d yachaybot >
+> /tmp/yachaybot_antes_de_borrar.sql` por si acaso (no se versiona). Y
+> **parar el servidor** antes de borrar: el `server.py` estaba corriendo
+> (PID 178579) y tiene la base abierta.
 
 **Sí se borró** la base PostgreSQL muerta `yachaybot_demo_t7` (51 filas,
 nadie la usaba; respaldo en `/tmp/demo_t7_respaldo.sql`).

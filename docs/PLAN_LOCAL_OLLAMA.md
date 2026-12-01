@@ -248,9 +248,91 @@ rojo → implementación → refactor. 1 commit atómico por rebanada.
 |---|---|---|
 | 1 | **¿Cuándo se corta internet?** | **Primero R1+R2+R3** (arreglar el STT, base limpia, clasificador). Son las que no dependen de un modelo y valen igual en local y en nube. R4/R5 (Ollama en el cerebro) solo si el 3b gana en calidad tras las mitigaciones de §2 |
 | 2 | **¿Qué pasa con la carga de 69,6 s del modelo?** | `keep_alive` alto (30 min) para que la carga solo pase una vez por sesión de clase. Alternativa: `keep_alive` bajo y aceptar el primer turno lento |
-| 3 | **¿Cómo se limpia la base?** | **Opción A (recomendada):** migración Alembic que **trunca** `interacciones` y deja el esquema igual (mismas tablas y atributos), y un script que genera las 25 filas. Opción B: borrar la base y recrear con `scripts/preparar_base`. A es más reversible y deja el historial de Alembic intacto. **Lo que NO se hace:** tocar `bd/datos_yachaybot.sql` (es la evidencia de las 52 filas originales) |
+| 3 | **¿Cómo se limpia la base?** | ✅ **RESUELTO por Giordan (2026-11-30): BORRAR Y RECREAR la base entera**, no truncar. Y **una sola carpeta de BD**: quitar `datos/` y `bd/`. Ver §6.1 con el inventario y el plan exacto |
 | 4 | **¿Se añade `tema_detectado` / `area_curricular` como columnas nuevas?** | **No, por ahora.** `tema` ya existe y es lo que usa el panel y el agente. Añadir columnas es solo si R3 demuestra que un área y un tema son cosas distintas. `id_sesion` y `grado` están **explícitamente fuera de alcance** en el proyecto ("campo de sesión por estudiante") |
 | 5 | **¿Se guarda el audio?** | **No**, ya decidido. `YACHAYBOT_GUARDAR_AUDIO=0` |
+
+### 6.1 BASE ÚNICA: borrar y recrear (decisión de Giordan, 2026-11-30)
+
+**Decisión:** una sola carpeta de datos de BD. Se borran `datos/` y `bd/`.
+La base se **borra y se recrea** (no se trunca).
+
+**Qué hay hoy y qué pasa con cada cosa (inventario medido):**
+
+| Carpeta | Contenido | Qué pasa |
+|---|---|---|
+| `bd/` | 3 dumps SQL versionados (40 KB): `datos_yachaybot.sql` (data-only, las 52 filas originales), `esquema_yachaybot.sql`, `yachaybot_completo.sql` | **Se borra.** El esquema vive en `almacen/esquema.py` + Alembic; el historial de datos de la v1 ya no se necesita (la v1 está congelada y el ZIP de entrega conserva la base) |
+| `datos/yachaybot.db` | SQLite de la v1, SHA `54fbc3d4…` (citado por el informe) | **Se borra.** Es recuperable: el ZIP de entrega `cursoIA/Semana_04/yachaybot_ia.zip` lo trae con **el mismo SHA** (verificado: `54fbc3d464a353402ef78bcb40542ede9963690cf3033284fcfeaab630e9c03e`) |
+| `datos/yachaybot.db-shm`, `-wal` | journal de SQLite | **Se borran** con el `.db` |
+| `datos/servidor.log` | log del servidor | **Se conserva** pero se muda a la carpeta nueva |
+| `datos/agente_ejecuciones.jsonl` | bitácora del agente (hash + ids + estado) | **Se conserva** pero se muda a la carpeta nueva |
+| `datos/` (resto) | nada más | — |
+
+**⚠️ Lo que hay que arreglar antes de borrar (dependencias medidas):**
+
+| Dependencia | Dónde | Qué hay que hacer |
+|---|---|---|
+| `RUTA_BASE_SQLITE = DATOS_DIR / "yachaybot.db"` | `almacen/config.py:18` | **Eliminar** la constante (ya no hay SQLite) |
+| `DATOS_DIR = ... / "datos"` | `almacen/config.py:14`, `server.py:252` | **Renombrar** a la carpeta nueva (propuesta: `datos/` → `datos/`, pero con **una sola** carpeta: ver abajo) |
+| `test_integracion.py` lee `datos/yachaybot.db` y **migra** la v1 | `test_integracion.py:36,54` | **Reescribir**: ya no hay base v1 que migrar. Las 5 pruebas se reconvierten para trabajar contra la base recién creada con las 25 filas de prueba |
+| `scripts/migrar_sqlite_a_postgres.py` | `scripts/`, y **lo importa `scripts/preparar_base.py:196`** (para migrar los datos de la v1 si existen) | **Borrar el script Y quitar su llamada de `preparar_base.py`** (si no, `preparar_base` — que es justo el script que recrea la base — se rompe al importar). La migración de la v1 ya no tiene sentido: la fuente (SQLite) desaparece |
+| `almacen/__init__.py` reexporta `RUTA_BASE_SQLITE` | `almacen/__init__.py:14,21` | **Quitar la reexportación** y la constante de `almacen/config.py:18` |
+| `MANUAL_SISTEMA.md` documenta `bd/` | §"bd/ — el respaldo de la base" | **Actualizar** |
+| `FLUJO_ROBOT_Y_REVISIONES.md` y `CONF_ESP32_ROBOT/FLUJO_FIRMWARE.md` mencionan `bd/datos_yachaybot.sql` | línea 204 / línea 308 | **Actualizar** la referencia |
+| `ESTADO.md` §0f explica por qué `bd/` NO es duplicado de `datos/` | §0f | **Reescribir** la sección (la premisa cambia: ahora hay una sola carpeta) |
+
+**La carpeta única: `datos/`. `bd/` desaparece.**
+
+Motivo de la propuesta: `datos/` **ya es** la carpeta que usa el código
+(`DATOS_DIR` en `almacen/config.py:14`, sobreescribible con
+`YACHAYBOT_DATA_DIR`), y `bd/` solo contiene 3 archivos versionados que se
+eliminan. Así:
+- `datos/` = **todo** lo local: `servidor.log`, `agente_ejecuciones.jsonl` y
+  los **dumps de respaldo de la base nueva** (`datos/respaldo/`).
+- `bd/` = **desaparece**.
+- El esquema se versiona en `almacen/esquema.py` + `alembic/`.
+- Los dumps de respaldo **no se versionan** (son regenerables con
+  `pg_dump`), y `datos/` está en `.gitignore`.
+
+> **Si prefieres otro nombre** (por ejemplo `datos/` → `datos_bd/`, o
+> `datos/` → `runtime/`), dímelo: es un cambio de una línea en
+> `almacen/config.py` + `server.py` y el nombre de la carpeta en
+> `.gitignore`. Lo que **no** cambia es la decisión de fondo: **una sola
+> carpeta, y `bd/` fuera**.
+
+**Orden de ejecución (R2):**
+
+1. **Parar el servidor** (PID 178579, `server.py` corriendo desde hace 3h32m).
+2. **Respaldo** de lo que no se puede recuperar:
+   - `datos/servidor.log` y `datos/agente_ejecasiones.jsonl` → copiar a
+     `datos/` nuevo (o moverlos).
+   - La base actual: `pg_dump -d yachaybot > /tmp/yachaybot_antes_de_borrar.sql`
+     (por si acaso; no se versiona).
+3. **Borrar la base**: `DROP DATABASE yachaybot;` y `DROP DATABASE
+   yachaybot_test;` (la de pruebas también: sus tablas están corruptas —
+   solo tiene `alembic_version`).
+4. **Recrear**: `scripts/preparar_base` (ya existe: crea la base, aplica el
+   esquema y verifica con `SELECT to_regclass('public.interacciones')`).
+   ⚠️ `alembic/env.py` **pisa** la URL que se le pase: hay que fijar
+   `YACHAYBOT_DB_URL` por variable de entorno, no por config de Alembic.
+5. **Borrar `datos/` y `bd/`**, y recrear `datos/` con el log y la bitácora.
+6. **Limpiar el código**: quitar `RUTA_BASE_SQLITE` (`almacen/config.py:18`
+   y su reexportación en `almacen/__init__.py:14,21`), borrar
+   `scripts/migrar_sqlite_a_postgres.py` **y quitar su llamada de
+   `scripts/preparar_base.py:196`** (si no, `preparar_base` se rompe al
+   importar), y reescribir `test_integracion.py`.
+7. **Generar las 25 filas de prueba** (R2, con `tema` que sale de
+   `clasificar_tema()` y 20 en quechua chanka de Huancavelica).
+8. **Verificar**: suite verde, `psql` con los conteos, panel con datos.
+
+**Lo que NO se hace en R2:**
+
+- No se cambia el esquema de las tablas (mismos atributos). Se conserva
+  `interacciones` y `metadatos`.
+- No se versionan dumps de la base nueva (son regenerables).
+- No se toca el firmware.
+- No se reescribe `almacen/repositorio.py` (el contrato del panel y del
+  agente no cambia: el panel y el agente siguen leyendo `interacciones`).
 
 ---
 
@@ -315,10 +397,21 @@ psql -h 127.0.0.1 -U postgres -d yachaybot -c "select idioma, tema, count(*) fro
 
 1. Leer este archivo y `ESTADO.md`.
 2. `git log --oneline` y `git status` (el árbol estaba limpio en
-   `3ca48cb`; los scripts de esta fase están **sin commitear**).
+   `4f3a456`; el plan de esta fase ya está commiteado).
 3. Empezar por **R1** (test rojo → fix → verde → commit).
-4. Preguntar por las decisiones abiertas de §6 solo si cambian la forma de
-   una rebanada. El resto: defaults ya recommendations.
+4. **R2 ya tiene la decisión tomada** (base única, borrar y recrear,
+   §6.1): no preguntar de nuevo, solo ejecutarla.
+5. Preguntar por las decisiones abiertas de §6 solo si cambian la forma de
+   una rebanada. El resto: defaults ya recomendados.
+
+### Decisiones ya tomadas por Giordan (no re-litigar)
+
+| Decisión | Fecha | Dónde |
+|---|---|---|
+| 100 % local, sin internet ni servidor externo | 2026-11-30 | §0 |
+| **qwen2.5:3b** como único modelo local (el 7b no cabe) | 2026-11-30 | §2 |
+| **Base única**: borrar y recrear la base, quitar `bd/`, una sola carpeta | 2026-11-30 | §6.1 |
+| 25 filas de prueba: **20 quechua chanka + 5 español**, tema de primaria | 2026-11-30 | R2 |
 
 > **Recordatorio de la metodología (matt.txt):** las decisiones de alcance
 > son del humano; "recomiendo A" no es "haz A". Si una decisión de §6 no
