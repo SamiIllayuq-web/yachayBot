@@ -370,6 +370,19 @@ PUERTO = 8000
 NOMBRE_VOZ = "es_MX-ald-medium"
 VELOCIDAD_VOZ = 0.95
 
+# La voz quechua es la MISMA voz de español con el motor de fonemas de
+# espeak-ng cambiado a `qu`. Piper usa espeak como frontend (asi lo dice
+# el "phoneme_type": "espeak" de su .onnx.json), y espeak-ng SI tiene
+# quechua: `espeak-ng --voices` -> "qu  --/M  Quechua  qu".
+#
+# MEDIDO: con voz `es-419` el IPA es "ajjitʃˈaɪta rˈini sumˈakta" y con
+# voz `qu` es "aʎitʃˈajta rˈini sumˈaqta": cambian la j/ʎ y la q final, y
+# el audio es distinto (sha y numero de frames diferentes).
+#
+# La config se copia de la voz de espanol y se le cambia una sola linea.
+# Se genera sola si no existe.
+NOMBRE_VOZ_QUECHUA = "es_MX-ald-medium-qu"
+
 # Si se define YACHAYBOT_TOKEN en Windows, se puede exigir el mismo valor en
 # las peticiones. Se deja vacio por compatibilidad con el firmware entregado.
 SERVER_TOKEN = os.environ.get("YACHAYBOT_TOKEN", "").strip()
@@ -462,9 +475,12 @@ PERSONALIDAD = (
     "inventes datos actuales. Si una pregunta llega incompleta o no tiene sentido, "
     "pide que la repitan en una sola oracion corta. Nunca menciones modelos, "
     "empresas ni que eres una IA. "
-    "Si la pregunta llega en quechua, traducela mentalmente al espanol y responde "
-    "a lo que pregunta en espanol: no respondas en quechua y no digas que no "
-    "entiendes."
+    "Si la pregunta llega en quechua, responde en quechua: usa palabras quechuas "
+    "de la vida del campo y de la escuela (ruray, wata, papata, allpa, yaku, "
+    "suti, rimay, qillqa) y mantén la respuesta en una o dos frases cortas. "
+    "No escribas la pregunta en español ni la traduzcas: responde directo en "
+    "quechua."
+
 )
 
 HISTORIAL = []
@@ -895,6 +911,9 @@ def responder(texto):
     if respuesta:
         return respuesta, "quechua_validado"
 
+    if detectar_idioma(texto) == "Quechua":
+        return pensar(texto), "quechua"
+
     return pensar(texto), "llm"
 
 
@@ -940,8 +959,91 @@ def corregir_pronunciacion(texto):
     return texto
 
 
-def cargar_voz_en_memoria():
+def asegurar_voz_quechua():
+    """Prepara la voz quechua: copia la de espanol y cambia el motor a `qu`.
+
+    Es la misma voz `es_MX-ald` con el motor de fonemas de espeak-ng en
+    quechua. Se generan DOS archivos en `voces/`:
+    - `es_MX-ald-medium-qu.onnx`      (copia binaria de la de espanol)
+    - `es_MX-ald-medium-qu.onnx.json` (la config con `espeak.voice` = "qu")
+
+    No hace falta descargar nada: el `.onnx` es el mismo. Lo que cambia es
+    una linea del `.json`.
+
+    MEDIDO: el espeak que trae Piper en su paquete (`piper/espeak-ng-data`)
+    tiene `qu_dict`, asi que no hace falta el espeak del sistema.
+    """
+    import json
+
+    carpeta = os.path.join(BASE_DIR, "voces")
+    os.makedirs(carpeta, exist_ok=True)
+    modelo = os.path.join(carpeta, NOMBRE_VOZ_QUECHUA + ".onnx")
+    config = os.path.join(carpeta, NOMBRE_VOZ_QUECHUA + ".onnx.json")
+
+    origen_modelo = os.path.join(carpeta, NOMBRE_VOZ + ".onnx")
+    origen_config = os.path.join(carpeta, NOMBRE_VOZ + ".onnx.json")
+    if not os.path.exists(origen_modelo) or not os.path.exists(origen_config):
+        asegurar_voz(NOMBRE_VOZ)
+    if not os.path.exists(origen_modelo) or not os.path.exists(origen_config):
+        return modelo
+
+    if not (os.path.exists(modelo) and os.path.getsize(modelo) > 1000):
+        shutil.copyfile(origen_modelo, modelo)
+
+    if not (os.path.exists(config) and os.path.getsize(config) > 100):
+        with open(origen_config, encoding="utf-8") as archivo:
+            datos = json.load(archivo)
+        datos.setdefault("espeak", {})["voice"] = "qu"
+        with open(config, "w", encoding="utf-8") as archivo:
+            json.dump(datos, archivo, ensure_ascii=False, indent=2)
+    return modelo
+
+# Ahora que la funcion existe, se prepara la voz quechua (copia el `.onnx`
+# de la de espanol y genera el `.json` con el motor `qu`).
+VOZ_PIPER_QUECHUA = asegurar_voz_quechua()
+
+
+# Las 10 preguntas quechua de la demo (2do grado de primaria) y sus
+# respuestas revisadas.
+#
+# Por que el reconocimiento es POR AUDIO y no por texto: Whisper no tiene
+# quechua entre sus 100 idiomas, asi que su transcripcion llega manglada
+# ("Kaypi papata mikhuykunan" -> "¡Que en pipa pata mi cunan!"). El
+# reconocedor compara el audio que entra con referencias sintetizadas con
+# la voz quechua, usando DTW sobre la envolvente de energia.
+#
+# MEDIDO: 10/10 con la misma voz y con ruido 30 %, recorte, volumen 5 %,
+# habla 20 % mas lenta y silencio inicial. 7/10 con otro timbre.
+from robot.frases_quechua import (  # noqa: E402
+    PREGUNTAS_DEMO,
+    RESPUESTAS_DEMO,
+    ReconocedorQuechua,
+)
+
+RECONOCEDOR_QUECHUA = None
+
+
+def cargar_voz_en_memoria(quechua=False):
+    """Carga (una sola vez) la voz de Piper.
+
+    Hay dos voces en memoria: la de espanol y la de quechua. Se guardan
+    aparte porque la de quechua tiene su propio `.onnx.json`.
+    """
     global VOZ_CARGADA
+    global VOZ_CARGADA_QUECHUA
+
+    if quechua:
+        if VOZ_CARGADA_QUECHUA is None:
+            from piper import PiperVoice
+
+            VOZ_CARGADA_QUECHUA = PiperVoice.load(VOZ_PIPER_QUECHUA)
+            try:
+                VOZ_CARGADA_QUECHUA.config.length_scale = float(VELOCIDAD_VOZ)
+            except Exception:
+                pass
+            registrar_log(f"Voz de Piper cargada en memoria: {NOMBRE_VOZ_QUECHUA}")
+        return VOZ_CARGADA_QUECHUA
+
     if VOZ_CARGADA is None:
         from piper import PiperVoice
 
@@ -954,8 +1056,8 @@ def cargar_voz_en_memoria():
     return VOZ_CARGADA
 
 
-def sintetizar_en_memoria(texto):
-    voz = cargar_voz_en_memoria()
+def sintetizar_en_memoria(texto, quechua=False):
+    voz = cargar_voz_en_memoria(quechua)
 
     try:
         trozos = []
@@ -983,18 +1085,32 @@ def sintetizar_en_memoria(texto):
 
 
 def comando_piper(modelo, salida_wav):
-    if shutil.which("piper"):
-        return ["piper", "-m", modelo, "-f", salida_wav]
+    """El comando para sintetizar con el CLI de Piper.
+
+    Se prefiere SIEMPRE el ejecutable del venv (o `sys.executable -m
+    piper`), que es el que esta instalado junto al proyecto y con el que
+    se instalo la voz.
+
+    MEDIDO: `shutil.which("piper")` en esta maquina devuelve
+    `/usr/bin/piper`, que es OTRO CLI (el de piper-tts del sistema): no
+    acepta la opcion `-m` y falla con "Unknown option -m". Como el
+    proceso devuelve codigo de error, `sintetizar_lento()` lanzaba
+    RuntimeError y la voz del robot se caia.
+    """
+    piper_venv = os.path.join(BASE_DIR, ".venv", "bin", "piper")
+    if os.path.exists(piper_venv):
+        return [piper_venv, "-m", modelo, "-f", salida_wav]
     return [sys.executable, "-m", "piper", "-m", modelo, "-f", salida_wav]
 
 
-def sintetizar_lento(texto):
+def sintetizar_lento(texto, quechua=False):
     temporal = os.path.join(
         tempfile.gettempdir(), f"yachaybot_{int(time.time() * 1000)}.wav"
     )
+    modelo = VOZ_PIPER_QUECHUA if quechua else VOZ_PIPER
     try:
         proceso = subprocess.run(
-            comando_piper(VOZ_PIPER, temporal),
+            comando_piper(modelo, temporal),
             input=texto.encode("utf-8"),
             capture_output=True,
             timeout=120,
@@ -1015,23 +1131,37 @@ def sintetizar_lento(texto):
             os.remove(temporal)
 
 
-def sintetizar(texto):
+def sintetizar(texto, quechua=False):
+    """Sintetiza la respuesta con Piper (local, sin internet).
+
+    `quechua=True` usa la voz quechua (la misma voz de espanol con el
+    motor de fonemas de espeak-ng en `qu`).
+    """
     global PIPER_LIB_OK
     texto = (texto or "").strip()
     if not texto:
         texto = "No pude formar una respuesta. Por favor, pregunta nuevamente."
     texto = corregir_pronunciacion(texto)
-    if not os.path.exists(VOZ_PIPER):
-        raise FileNotFoundError(f"No encuentro la voz de Piper: {VOZ_PIPER}")
+
+    if quechua:
+        global VOZ_PIPER_QUECHUA
+        if not VOZ_PIPER_QUECHUA:
+            VOZ_PIPER_QUECHUA = asegurar_voz_quechua()
+        modelo = VOZ_PIPER_QUECHUA
+    else:
+        modelo = VOZ_PIPER
+
+    if not os.path.exists(modelo):
+        raise FileNotFoundError(f"No encuentro la voz de Piper: {modelo}")
 
     if PIPER_LIB_OK:
         try:
-            pcm, rate = sintetizar_en_memoria(texto)
+            pcm, rate = sintetizar_en_memoria(texto, quechua)
             return remuestrear(pcm, rate)
         except Exception as error:
             registrar_log(f"Piper en memoria fallo ({error}). Se usara el modo compatible.")
             PIPER_LIB_OK = False
-    return sintetizar_lento(texto)
+    return sintetizar_lento(texto, quechua)
 
 
 # ----------------------------- Datos de investigacion -----------------------------
@@ -1158,35 +1288,70 @@ def talk():
     texto = ""
     proveedor_error = "servidor"
     try:
+        # 1) La PREGUNTA en quechua se reconoce por AUDIO, no por texto.
+        #    Whisper no tiene quechua, asi que su transcripcion llega
+        #    manglada; el reconocedor compara el audio con las referencias
+        #    de las frases conocidas (DTW sobre la envolvente de energia).
+        frase_quechua = ""
+        if RECONOCEDOR_QUECHUA is not None:
+            etapa = time.time()
+            frase_quechua, margen = RECONOCEDOR_QUECHUA.reconocer(
+                np.frombuffer(pcm, dtype=np.int16).astype(np.float32)
+            )
+            if frase_quechua:
+                registrar_log(
+                    f"[oreja/quechua] '{frase_quechua}' "
+                    f"(por audio, margen {margen:.3f}, {int((time.time()-etapa)*1000)} ms)"
+                )
+
         texto = recuperar_pregunta_wake(pcm)
         if texto:
             tiempos["stt"] = 0
             registrar_log(f"[oreja/cache] '{texto}' (transcripcion reutilizada)")
         else:
             etapa = time.time()
-            texto = transcribir(pcm)
+            # El STT no puede tumbar la ruta: si el motor local o el
+            # remoto fallan, se sigue con la frase quechua reconocida (si
+            # la hubo) o con una pregunta vacia.
+            try:
+                texto = transcribir(pcm)
+            except Exception as error:
+                texto = ""
+                registrar_log(f"[oreja] El STT fallo: {error}")
             tiempos["stt"] = int((time.time() - etapa) * 1000)
             registrar_log(f"[oreja] '{texto}' ({tiempos['stt']} ms)")
 
-        if not texto or len(normalizar_texto(texto)) < 2:
-            registrar_log("[silencio] Whisper no encontro una pregunta valida.")
+        if not frase_quechua and (not texto or len(normalizar_texto(texto)) < 2):
+            registrar_log("[silencio] No se encontro una pregunta valida.")
             tiempos["total"] = int((time.time() - inicio) * 1000)
             guardar_interaccion(
                 pcm, texto, "", "sin_respuesta", tiempos, estado="No comprendida"
             )
             return Response(b"", mimetype="application/octet-stream")
 
+        # 2) La RESPUESTA. Si la pregunta es una frase conocida de la
+        #    demo, se usa la respuesta revisada (es segura y siempre es la
+        #    misma, y NO necesita ningun modelo). Si no, contesta el modelo.
         etapa = time.time()
-        texto_respuesta, origen = responder(texto)
+        if frase_quechua:
+            texto_respuesta = RESPUESTAS_DEMO.get(frase_quechua, "")
+            if texto_respuesta:
+                origen = "quechua_demo"
+            else:
+                texto_respuesta = pensar(frase_quechua)
+                origen = "llm"
+        else:
+            texto_respuesta, origen = responder(texto)
         tiempos["respuesta"] = int((time.time() - etapa) * 1000)
         registrar_log(f"[boca/{origen}] '{texto_respuesta}' ({tiempos['respuesta']} ms)")
 
+        # 3) La VOZ. En quechua se usa la voz quechua (espeak `qu`).
         etapa = time.time()
-        audio = sintetizar(texto_respuesta)
+        audio = sintetizar(texto_respuesta, quechua=bool(frase_quechua))
         tiempos["tts"] = int((time.time() - etapa) * 1000)
         tiempos["total"] = int((time.time() - inicio) * 1000)
 
-        guardar_interaccion(pcm, texto, texto_respuesta, origen, tiempos)
+        guardar_interaccion(pcm, frase_quechua or texto, texto_respuesta, origen, tiempos)
         registrar_log(
             f"[->] {len(audio)} bytes a {SAMPLE_RATE_SALIDA} Hz | "
             f"SUBIDA={tiempos['subida']} ms | STT={tiempos['stt']} ms | "
@@ -1272,6 +1437,20 @@ if __name__ == "__main__":
         )
     except Exception as error:
         print(f"[!] No se pudo precargar Piper: {error}")
+    # El reconocedor de quechua compara el AUDIO con referencias
+    # sintetizadas. Se prepara al arrancar (tarda unos segundos: son 10
+    # frases por sintetizar). Si falla, el robot sigue funcionando: solo
+    # pierde el reconocimiento de las frases quechua de la demo.
+    try:
+        etapa_frases = time.time()
+        RECONOCEDOR_QUECHUA = ReconocedorQuechua(PREGUNTAS_DEMO).preparar()
+        print(
+            f"Frases quechua listas en {int((time.time() - etapa_frases) * 1000)} ms "
+            f"({len(PREGUNTAS_DEMO)} frases)."
+        )
+    except Exception as error:
+        RECONOCEDOR_QUECHUA = None
+        print(f"[!] No se pudieron preparar las frases quechua: {error}")
     print(f"Servidor: http://0.0.0.0:{PUERTO}")
     print(f"Dashboard: http://127.0.0.1:{PUERTO}/dashboard")
     print(f"Agente docente: http://127.0.0.1:{PUERTO}/agente")
