@@ -37,6 +37,39 @@ no atribuyas los ejercicios a documentos curriculares recuperados. No asignes
 notas ni cambies los filtros fijados por el programa. No modifiques registros.
 """
 
+# El mismo prompt, con las dos reglas que el modelo local necesita de forma
+# explicita. MEDIDO con qwen2.5:3b:
+# - Sin decir "la llamas con {}" el modelo inventa parametros
+#   (`{"tema":"Todos"}`) y el agente los rechaza (`herramienta_invalida`).
+# - Sin decir el formato de la cita, la respuesta sale como "ID 1" sin
+#   corchetes y el agente la rechaza (`sin_citas`).
+# Solo lo usa Ollama: el prompt de Groq y MiniMax es el que ya funciona.
+SYSTEM_OLLAMA = SYSTEM + """
+La herramienta resumir_historial NO tiene parametros: la llamas con un objeto
+vacio {} y sus filtros ya estan fijados por el docente.
+Cuando redactes, escribe cada referencia de ejemplo con el formato [ID 1],
+[ID 2] (entre corchetes). No escribas "ID 1" sin corchetes."""
+
+# El mismo esquema, pero SIN prohibir parametros. MEDIDO con qwen2.5:3b:
+# con `additionalProperties: False` el modelo inventa `{"tema":"Todos"}` en
+# 3/3, y el agente rechaza cualquier argumento no vacio (`herramienta_
+# invalida`): el ciclo se rompia en la primera ronda. Con `True` no inventa
+# NADA en 3/3 y el ciclo completo funciona 3/3.
+#
+# Solo lo usa Ollama: el esquema de Groq y MiniMax es el que ya funciona
+# con el modelo que redacta el borrador del docente.
+TOOLS_OLLAMA = [
+    {
+        "type": "function",
+        "function": {
+            "name": "resumir_historial",
+            "description": "Obtiene conteos y ejemplos con ID del periodo y tema seleccionados por el docente. Solo lectura. No tiene parametros: la llamas con un objeto vacio {}.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": True},
+        },
+    }
+]
+
+
 TOOLS = [
     {
         "type": "function",
@@ -218,6 +251,21 @@ class ModeloHTTP:
         """
         return shutil.which("ollama") is not None
 
+    @staticmethod
+    def _ollama_servicio(base=None) -> bool:
+        """Comprueba si el servicio local de Ollama responde.
+
+        Es distinto de "esta instalado": el servicio puede estar parado
+        aunque el ejecutable este en el PATH. La comprobacion es de vida
+        (timeout corto) y no debe tumbar nada si falla.
+        """
+        host = (base or os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")).rstrip("/")
+        try:
+            respuesta = requests.get(f"{host}/api/tags", timeout=2)
+        except requests.RequestException:
+            return False
+        return respuesta.ok
+
     @classmethod
     def _proveedor_por_defecto(cls) -> str:
         """Elige el proveedor cuando el entorno no dice cual usar.
@@ -246,7 +294,10 @@ class ModeloHTTP:
         if self.provider not in ("ollama", "groq", "minimax"):
             raise AgentError("Proveedor no admitido.", 503, "configuracion")
         if self.provider == "ollama":
-            default = "qwen3:4b"
+            # El modelo por defecto es el que esta INSTALADO en la maquina
+            # (`ollama list` -> qwen2.5:3b). Antes decia `qwen3:4b`, que no
+            # existe aqui: el agente fallaba con "model not found".
+            default = "qwen2.5:3b"
         elif self.provider == "minimax":
             default = "MiniMax-M3"
         else:
@@ -258,7 +309,7 @@ class ModeloHTTP:
         elif self.provider == "ollama":
             self.base = os.environ.get(
                 "OLLAMA_HOST", "http://127.0.0.1:11434"
-            )
+            ).rstrip("/")
         elif self.provider == "minimax":
             self.base = os.environ.get(
                 "YACHAYBOT_MINIMAX_BASE_URL", self.URL_MINIMAX
@@ -266,12 +317,41 @@ class ModeloHTTP:
         else:
             self.base = "https://api.groq.com/openai/v1"
         self.key, self.timeout = key, timeout
+        if self.provider == "ollama" and self.timeout == 60:
+            # La primera llamada paga la carga del modelo en VRAM: ~70 s
+            # MEDIDO. Con 60 s de timeout, el agente cortaria la llamada
+            # justo cuando el modelo ya esta casi cargado.
+            self.timeout = 180
 
     def __call__(self, messages):
         body = dict(model=self.model, messages=messages, tools=TOOLS)
         headers = {"Content-Type": "application/json"}
         if self.provider == "ollama":
-            body.update(stream=False, options={"temperature": 0.2, "num_predict": 1800})
+            body["tools"] = TOOLS_OLLAMA
+            body.update(
+                stream=False,
+                # MEDIDO: el shim `/v1/chat/completions` IGNORA el bloque
+                # `options` (con `num_predict: 5` genero 319 tokens), y las
+                # mitigaciones de la repeticion dependen de `options`. El
+                # endpoint NATIVO las honra, y ademas acepta el
+                # `tool_call_id` que el proyecto exige (ciclo completo
+                # medido: 5/5).
+                options={
+                    "num_ctx": int(os.environ.get("OLLAMA_NUM_CTX", "8192")),
+                    "repeat_penalty": float(
+                        os.environ.get("OLLAMA_REPEAT_PENALTY", "1.1")
+                    ),
+                    "top_p": 0.9,
+                    "num_predict": 3000,
+                },
+                # La carga del modelo en VRAM cuesta ~70 s: sin esto, cada
+                # consulta del docente paga la recarga.
+                #
+                # keep_alive "-1" = el modelo se queda cargado PARA SIEMPRE
+                # mientras el servicio viva (mismo criterio que el robot:
+                # ver `server.py:_preparar_llamada`).
+                keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1"),
+            )
             url = self.base.rstrip("/") + "/api/chat"
         else:
             if not self.key:
@@ -323,11 +403,11 @@ class ModeloHTTP:
         except requests.RequestException:
             # El mensaje dice el proveedor: un error generico hacia que el
             # docente revisara Ollama aunque el problema fuera otro.
-            if self.provider == "ollama" and not self._ollama_instalado():
+            if self.provider == "ollama" and not self._ollama_servicio(self.base):
                 raise AgentError(
-                    "Ollama no está instalado en esta máquina. Define "
-                    "YACHAYBOT_AGENT_PROVIDER=minimax y MINIMAX_API_KEY, o "
-                    "instala Ollama y levanta el servicio.",
+                    "El servicio local de Ollama no responde. Levanta el "
+                    "servicio (scripts/instalar_ollama_local.sh), o define "
+                    "YACHAYBOT_AGENT_PROVIDER=minimax y MINIMAX_API_KEY.",
                     503,
                     "modelo_no_disponible",
                 )
@@ -341,14 +421,45 @@ class ModeloHTTP:
             raise AgentError("Respuesta del modelo inválida.", 502, "respuesta_invalida")
 
 
+def _solicitud_para_el_modelo(config: dict, provider: str) -> str:
+    """Arma el mensaje del usuario para el modelo.
+
+    MEDIDO con qwen2.5:3b: si los filtros van en JSON, el modelo los COPIA
+    a la llamada de la herramienta (`{"filtros":[...]}`,
+    `{"conteos_por_periodo":true,...}`) y el agente los rechaza
+    (`herramienta_invalida`), porque el contrato dice que la herramienta no
+    tiene parametros. En prosa, los argumentos salen VACIOS en 3/3.
+
+    El JSON se mantiene para Groq y MiniMax: su prompt funciona con el y
+    no se toca lo que ya funciona.
+    """
+    if provider != "ollama":
+        return json.dumps(config, ensure_ascii=False)
+    lineas = [
+        f"Tarea: {config.get('tarea', '')}.",
+        f"Solicitud del docente: {config.get('solicitud', '')}.",
+        "Los filtros ya estan aplicados por el programa: no tienes que "
+        "pasarlos a la herramienta, que no acepta parametros.",
+    ]
+    if config.get("grado"):
+        lineas.append(f"Grado: {config['grado']}.")
+    return "\n".join(lineas)
+
+
 def ejecutar(config, model, provider="ollama", max_rounds=4):
     """Ciclo de herramientas: el modelo pide datos, el codigo los calcula."""
     started = time.monotonic()
     trace = []
     summary = None
+    # El prompt del modelo local lleva dos reglas extra que necesita de
+    # forma explicita (llamar sin parametros y citar con [ID n]). MEDIDO:
+    # sin ellas el 3b inventa argumentos y escribe "ID 1" sin corchetes, y
+    # el ciclo se rompe. El contrato NO cambia: es el mismo prompt con dos
+    # lineas mas.
+    sistema = SYSTEM_OLLAMA if provider == "ollama" else SYSTEM
     messages = [
-        {"role": "system", "content": SYSTEM},
-        {"role": "user", "content": json.dumps(config, ensure_ascii=False)},
+        {"role": "system", "content": sistema},
+        {"role": "user", "content": _solicitud_para_el_modelo(config, provider)},
     ]
 
     for _ in range(max_rounds):

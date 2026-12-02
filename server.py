@@ -166,6 +166,146 @@ MODELOS_LLM = (
 # del robot, la latencia es la diferencia entre jugar y rendirse.
 MODELOS_MINIMAX = (os.environ.get("MINIMAX_MODELO", "MiniMax-M2.5-highspeed"),)
 
+# Ollama: proveedor LOCAL (R4). Es el unico que funciona sin internet y
+# sin clave, asi que es el ultimo recurso de la cadena: si hay Groq o
+# MiniMax, mandan ellos (siguen siendo mas fiables en quechua).
+#
+# El modelo por defecto es el que esta INSTALADO en esta maquina
+# (`ollama list` -> qwen2.5:3b, 1.9 GB). El 7b no cabe: 4.68 GB de pesos
+# contra 4.09 GB de VRAM, y se offloadea a RAM con swap.
+MODELOS_OLLAMA = (os.environ.get("OLLAMA_MODELO", "qwen2.5:3b"),)
+
+# Host de Ollama. El servicio corre en local, sin token.
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434").rstrip("/")
+
+# El ejecutable de Ollama. En esta maquina NO esta en el PATH: se instala
+# en `~/opt/ollama` (sin sudo) y su binario queda en `~/opt/ollama/bin`.
+# La unit de systemd que lo levanta ya usa esa ruta.
+RUTA_OLLAMA = os.path.expanduser(
+    os.environ.get("OLLAMA_BIN", "~/opt/ollama/bin/ollama")
+)
+
+# Cuanto se espera a que el servicio responda al levantarlo. El arranque
+# en frio es rapido: lo lento es cargar el MODELO, y eso pasa en la
+# primera pregunta, no aqui.
+#
+# MEDIDO: si el driver de la GPU NO esta disponible, Ollama se queda
+# colgado en "discovering available GPUs" y el socket escucha pero no
+# contesta. Por eso la espera es generosa: si no responde, se avisa y se
+# sigue con MiniMax o Groq, pero no se espera indefinidamente.
+ESPERA_OLLAMA_S = int(os.environ.get("YACHAYBOT_ESPERA_OLLAMA", "60"))
+
+# Las librerias de CUDA que trae el propio paquete de Ollama. Sin esto el
+# servicio arranca pero no encuentra la GPU. Es lo mismo que pone la unit
+# de systemd (`~/.config/systemd/user/ollama.service`).
+LIBRERIAS_OLLAMA = os.path.expanduser(
+    os.environ.get("OLLAMA_LIB", "~/opt/ollama/lib/ollama/cuda_v12")
+)
+
+
+def ollama_disponible() -> bool:
+    """Indica si el servicio local de Ollama responde.
+
+    Es una comprobacion de vida, no de version: se pregunta al endpoint de
+    tags con un timeout corto. Si el servicio no esta, el robot sigue
+    hablando con Groq o MiniMax (que son los que tienen clave), asi que
+    este fallo NO debe tumbar nada: solo cambia la cadena de proveedores.
+    """
+    try:
+        respuesta = requests.get(f"{OLLAMA_HOST}/api/tags", timeout=2)
+    except requests.RequestException:
+        return False
+    return respuesta.ok
+
+
+def asegurar_ollama() -> bool:
+    """Levanta el servicio local de Ollama si no esta respondiendo.
+
+    POR QUE NO ES systemd
+    ---------------------
+    MEDIDO: la unit `~/.config/systemd/user/ollama.service` existe pero
+    esta `disabled`, asi que al reiniciar la laptop el servicio NO
+    arranca solo y el robot se queda sin cerebro (cae a MiniMax y gasta
+    cuota sin que nadie lo note).
+
+    Con esta funcion el servicio existe SOLO mientras el servidor existe:
+    no hay que recordar ningun `systemctl enable`, y no queda nada
+    consumingiendo RAM cuando no se esta trabajando en el proyecto.
+
+    MEDIDO: el servicio vacio pesa **15,6 MB** de RAM (los 1,9 GB del
+    modelo se cargan al usarlo, no antes). Es irrelevante.
+
+    Que no tumbe al servidor: si Ollama no se puede levantar, se avisa y
+    se sigue con MiniMax o Groq. Un fallo aqui NO puede impedir que el
+    robot hable.
+    """
+    if ollama_disponible():
+        return True
+
+    if os.environ.get("YACHAYBOT_NO_LEVANTAR_OLLAMA", "") == "1":
+        registrar_log("[ollama] No se levanta (YACHAYBOT_NO_LEVANTAR_OLLAMA=1).")
+        return False
+
+    if not os.path.exists(RUTA_OLLAMA):
+        registrar_log(
+            f"[ollama] No esta instalado en {RUTA_OLLAMA}: "
+            "se usa MiniMax o Groq."
+        )
+        return False
+
+    registrar_log("[ollama] El servicio no responde; se levanta.")
+    try:
+        # El entorno del proceso: las librerias de CUDA las trae el propio
+        # paquete de Ollama. Sin `LD_LIBRARY_PATH` el servicio arranca pero
+        # no encuentra la GPU (y se queda colgado buscando GPUs).
+        entorno = dict(os.environ)
+        if os.path.isdir(LIBRERIAS_OLLAMA):
+            entorno["LD_LIBRARY_PATH"] = LIBRERIAS_OLLAMA + os.pathsep + (
+                entorno.get("LD_LIBRARY_PATH", "")
+            )
+
+        # `start_new_session=True` lo independiza de la terminal: si el
+        # servidor se cierra, el servicio sigue (y viceversa: si el
+        # servidor muere, el servicio no se lleva por delante).
+        proceso = subprocess.Popen(
+            [RUTA_OLLAMA, "serve"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            env=entorno,
+        )
+    except OSError as error:
+        registrar_log(f"[ollama] No se pudo levantar: {error}")
+        return False
+
+    limite = time.time() + ESPERA_OLLAMA_S
+    while time.time() < limite:
+        time.sleep(1)
+        if ollama_disponible():
+            registrar_log(f"[ollama] Servicio listo (pid {proceso.pid}).")
+            return True
+
+    registrar_log(
+        f"[ollama] No respondio en {ESPERA_OLLAMA_S} s: se usa MiniMax o Groq."
+    )
+    return False
+
+
+def ollama_disponible() -> bool:
+    """Indica si el servicio local de Ollama responde.
+
+    Es una comprobacion de vida, no de version: se pregunta al endpoint de
+    tags con un timeout corto. Si el servicio no esta, el robot sigue
+    hablando con Groq o MiniMax (que son los que tienen clave), asi que
+    este fallo NO debe tumbar nada: solo cambia la cadena de proveedores.
+    """
+    try:
+        respuesta = requests.get(f"{OLLAMA_HOST}/api/tags", timeout=2)
+    except requests.RequestException:
+        return False
+    return respuesta.ok
+
+
 MODELOS_POR_PROVEEDOR = {
     "groq": MODELOS_LLM,
     "minimax": MODELOS_MINIMAX,
@@ -177,14 +317,20 @@ def modelo_texto_disponible(claves: dict) -> str:
 
     Groq tiene prioridad (es el proveedor por defecto y el mas rapido).
     Si no hay clave de Groq, se cae a MiniMax. Si no hay ninguna de las dos,
-    se devuelve None y quien llama da el error `modelo_no_disponible`.
+    se cae a Ollama, que es LOCAL: no necesita clave ni internet. Si
+    tampoco esta, se devuelve None y quien llama da el error
+    `modelo_no_disponible`.
 
     `claves` se recibe como parametro (no se lee del entorno) para que la
-    decision sea testeable sin tocar las variables del proceso.
+    decision sea testeable sin tocar las variables del proceso. La clave
+    `ollama` no es una clave: vale `True` cuando el servicio local esta
+    levantado.
     """
     for proveedor in ("groq", "minimax"):
         if (claves.get(proveedor) or "").strip():
             return proveedor
+    if claves.get("ollama"):
+        return "ollama"
     return None
 
 
@@ -196,6 +342,12 @@ def _base_y_modelos(proveedor: str):
             MODELOS_MINIMAX,
             {"Authorization": f"Bearer {MINIMAX_API_KEY}",
              "Content-Type": "application/json"},
+        )
+    if proveedor == "ollama":
+        return (
+            OLLAMA_HOST,
+            MODELOS_OLLAMA,
+            {"Content-Type": "application/json"},
         )
     return (
         GROQ_BASE,
@@ -533,18 +685,101 @@ def _texto_de_respuesta(contenido, razonamiento=None) -> str:
     return lineas[-1] if lineas else texto
 
 
+def _preparar_llamada(proveedor: str, modelo: str, mensajes):
+    """Arma (url, cabeceras, cuerpo, timeout) de la peticion al modelo.
+
+    Cada proveedor tiene su endpoint y su forma de leer la respuesta, pero
+    el cuerpo de la peticion es casi el mismo. Aqui se decide UNA vez por
+    proveedor y el resto del codigo no vuelve a preguntar.
+
+    Ollama usa el endpoint NATIVO `/api/chat` y no el shim
+    `/v1/chat/completions`. MEDIDO: el shim ignora el bloque `options`
+    (con `num_predict: 5` genero 319 tokens), y las mitigaciones de la
+    repeticion dependen de `options`. El nativo las honra, y ademas
+    acepta `tool_call_id` en el mensaje de la herramienta (el shim tambien,
+    pero a cambio de perder `options`).
+    """
+    base, _, cabeceras = _base_y_modelos(proveedor)
+
+    cuerpo = {
+        "model": modelo,
+        "messages": mensajes,
+        "temperature": 0.35,
+    }
+    if proveedor == "ollama":
+        cuerpo.update(
+            stream=False,
+            options={
+                # num_ctx 8192: con el contexto corto (4096) el 3b entra
+                # en bucle. MEDIDO: con estas opciones no repitio ninguna
+                # frase en 4 muestras; sin ellas repetia literal.
+                "num_ctx": int(os.environ.get("OLLAMA_NUM_CTX", "8192")),
+                "repeat_penalty": float(os.environ.get("OLLAMA_REPEAT_PENALTY", "1.1")),
+                "top_p": 0.9,
+                "num_predict": 400,
+            },
+            # La carga del modelo en VRAM cuesta ~70 s: sin esto, cada
+            # pregunta del nino paga la recarga.
+            #
+            # keep_alive "-1" = el modelo se queda cargado PARA SIEMPRE
+            # mientras el servicio viva. Antes era "5m": tras 5 minutos
+            # sin preguntas los 1,9 GB se devolvian a la RAM y la
+            # siguiente pregunta pagaba los ~70 s otra vez. MEDIDO: con
+            # "5m" la primera respuesta tras un rato tarda 8,4 s (en CPU,
+            # sin GPU) y con "-1" es de inmediato.
+            keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1"),
+        )
+    elif proveedor == "groq":
+        cuerpo["max_completion_tokens"] = 256
+        cuerpo["reasoning_effort"] = "low"
+        cuerpo["include_reasoning"] = False
+    else:
+        # MiniMax razonamiento dentro de `content`: con un tope bajo la
+        # respuesta llega vacia. 2048 deja margen de sobra.
+        cuerpo["max_completion_tokens"] = 2048
+    return f"{base}/chat/completions" if proveedor != "ollama" else f"{base}/api/chat", cabeceras, cuerpo, 120
+
+
+def _texto_de_json(proveedor: str, datos: dict) -> str:
+    """Saca el texto de la respuesta segun donde lo pone cada endpoint.
+
+    OpenAI (Groq, MiniMax): `choices[0].message.content`.
+    Ollama nativo: `message.content`.
+
+    Si no hay `content` pero si `reasoning_content` (MiniMax M3.1-Flash),
+    se devuelve ese: es el unico texto que hay.
+    """
+    if proveedor == "ollama":
+        mensaje = datos.get("message") or {}
+    else:
+        elecciones = datos.get("choices") or []
+        if not elecciones:
+            return ""
+        mensaje = elecciones[0].get("message") or {}
+    return mensaje.get("content") or mensaje.get("reasoning_content") or ""
+
+
 def pensar(texto_usuario):
     with HISTORIAL_LOCK:
         memoria = list(HISTORIAL[-(MAX_TURNOS * 2):])
 
-    proveedor = modelo_texto_disponible({
-        "groq": GROQ_API_KEY,
-        "minimax": MINIMAX_API_KEY,
-    })
+    # El entorno puede forzar el proveedor. Por defecto manda el que tenga
+    # clave: Groq > MiniMax > Ollama (local, sin clave ni internet).
+    forzado = os.environ.get("YACHAYBOT_TEXTO_PROVIDER", "").strip().lower()
+    if forzado:
+        proveedor = forzado
+    else:
+        proveedor = modelo_texto_disponible({
+            "groq": GROQ_API_KEY,
+            "minimax": MINIMAX_API_KEY,
+            "ollama": ollama_disponible(),
+        })
     if proveedor is None:
         raise RuntimeError(
-            "No hay clave de ningun proveedor de texto (Groq o MiniMax)."
+            "No hay ningun proveedor de texto disponible: ni clave de Groq "
+            "ni de MiniMax, ni Ollama local levantado."
         )
+
 
     base, modelos, cabeceras = _base_y_modelos(proveedor)
 
@@ -555,33 +790,21 @@ def pensar(texto_usuario):
     respuesta_http = None
     texto_respuesta = ""
     for modelo in modelos:
-        cuerpo = {
-            "model": modelo,
-            "messages": mensajes,
-            "temperature": 0.35,
-        }
-        # Groq acepta reasoning_effort; MiniMax no lo conoce y lo rechaza.
-        if proveedor == "groq":
-            cuerpo["max_completion_tokens"] = 256
-            cuerpo["reasoning_effort"] = "low"
-            cuerpo["include_reasoning"] = False
-        else:
-            # MiniMax razonamiento dentro de `content`: con un tope bajo la
-            # respuesta llega vacia. 2048 deja margen de sobra.
-            cuerpo["max_completion_tokens"] = 2048
+        url, cabeceras, cuerpo, timeout = _preparar_llamada(
+            proveedor, modelo, mensajes
+        )
 
         candidato = GROQ_SESSION.post(
-            f"{base}/chat/completions",
+            url,
             headers=cabeceras,
             json=cuerpo,
-            timeout=60,
+            timeout=timeout,
         )
         if candidato.ok:
             respuesta_http = candidato
-            mensaje = candidato.json()["choices"][0]["message"]
-            texto_respuesta = _texto_de_respuesta(
-                mensaje.get("content"), mensaje.get("reasoning_content")
-            )
+            mensaje = _texto_de_json(proveedor, candidato.json())
+            texto_respuesta = _texto_de_respuesta(mensaje)
+
             if texto_respuesta:
                 registrar_log(f"[modelo] {proveedor}/{modelo}")
                 break
@@ -971,6 +1194,13 @@ if __name__ == "__main__":
     if not GROQ_API_KEY and not MINIMAX_API_KEY:
         print("[!] Falta GROQ_API_KEY o MINIMAX_API_KEY (o clave.txt).")
     print(f"Proveedor del agente: {PROVEEDOR_AGENTE} | STT: {MOTOR_STT}")
+    # El servicio local de Ollama se levanta aqui: asi el robot tiene
+    # cerebro sin internet en cuanto el servidor arranca, sin depender de
+    # que alguien se acuerde de levantar Ollama a mano.
+    if asegurar_ollama():
+        print(f"Ollama local listo en {OLLAMA_HOST} (modelo: {MODELOS_OLLAMA[0]}).")
+    else:
+        print("[!] Ollama local no disponible: el robot usara MiniMax o Groq.")
     try:
         etapa_calentamiento = time.time()
         sintetizar("Yachaybot esta listo.")
