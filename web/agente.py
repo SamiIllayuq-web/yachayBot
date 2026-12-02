@@ -37,6 +37,17 @@ no atribuyas los ejercicios a documentos curriculares recuperados. No asignes
 notas ni cambies los filtros fijados por el programa. No modifiques registros.
 """
 
+TOOLS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "resumir_historial",
+            "description": "Obtiene conteos y ejemplos con ID del periodo y tema seleccionados por el docente. Solo lectura.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    }
+]
+
 # El mismo prompt, con las dos reglas que el modelo local necesita de forma
 # explicita. MEDIDO con qwen2.5:3b:
 # - Sin decir "la llamas con {}" el modelo inventa parametros
@@ -65,18 +76,6 @@ TOOLS_OLLAMA = [
             "name": "resumir_historial",
             "description": "Obtiene conteos y ejemplos con ID del periodo y tema seleccionados por el docente. Solo lectura. No tiene parametros: la llamas con un objeto vacio {}.",
             "parameters": {"type": "object", "properties": {}, "additionalProperties": True},
-        },
-    }
-]
-
-
-TOOLS = [
-    {
-        "type": "function",
-        "function": {
-            "name": "resumir_historial",
-            "description": "Obtiene conteos y ejemplos con ID del periodo y tema seleccionados por el docente. Solo lectura.",
-            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     }
 ]
@@ -248,6 +247,12 @@ class ModeloHTTP:
         Ollama es local: si no esta instalado, usarlo como proveedor produce
         un error de conexion que no dice nada sobre la causa real. Por eso
         se comprueba antes de elegirlo.
+
+        OJO: esto decide si Ollama puede ser el proveedor POR DEFECTO. En
+        esta maquina Ollama esta instalado en `~/opt/ollama`, que NO esta en
+        el PATH, asi que aqui devuelve False y el default sigue siendo
+        MiniMax (que redacta mejor en quechua). Para saber si el SERVICIO
+        responde, use `_ollama_servicio()`.
         """
         return shutil.which("ollama") is not None
 

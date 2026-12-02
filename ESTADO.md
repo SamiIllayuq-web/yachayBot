@@ -7,7 +7,181 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-12-01 (6ª tanda — base limpia + vocabulario quechua)
+**Última actualización:** 2026-12-02 (7ª tanda — robot 100 % local + Ollama local)
+
+---
+
+## 0j. ESTADO 2026-12-02: el robot ya es 100 % local (7ª tanda)
+
+> **Commits de esta tanda** (rama `principal`):
+
+| Commit | Qué |
+|---|---|
+| `2c264a6` | **El robot mudo: un `print()` al stdout tumba `/talk`** (0 bytes de audio) |
+| `d8addc8` | **Ollama local**: la boca del robot y el agente docente ya hablan sin internet |
+| `f4a119b` | **La oreja local**: la pregunta deja de depender de internet |
+| `e557406` | **Voz quechua**: Piper sí puede hablar quechua (y el robot responde en quechua) |
+
+**Suite: 313/313 verdes.** Todo verificado con output real (abajo).
+
+### Lo que se corrigió, con la evidencia
+
+| # | Qué | Mecanismo | Cómo se verifica |
+|---|---|---|---|
+| 1 | **`print()` tumba `/talk`** | El stdout en un pipe sin lector → `BrokenPipeError` en cada `print()` → HTTP 200 con **0 bytes** | `scripts/medir_broken_pipe.py`: sin fix **0 bytes** / con fix **90 278 bytes**. El script ahora *deshace* el fix para reproducir el defecto |
+| 2 | **La oreja era remota** | `MOTOR_STT` solo aceptaba "groq" y "minimax" (los dos de la nube) | `YACHAYBOT_STT_PROVIDER=local` → faster-whisper, sin internet |
+| 3 | **El log señalaba al proveedor equivocado** | El mismo `except` cubría Groq y MiniMax y escribía siempre "Error de Groq" | El log dice Groq / MiniMax / remoto según la URL real |
+| 4 | **Piper "no tenía voz quechua"** (FALSO) | Se miró el catálogo de *voces* de Piper, no el de **espeak-ng** (su frontend de fonemas) | `espeak-ng --voices` → `qu --/M Quechua qu`. Con 1 línea del `.onnx.json` (`espeak.voice` = `qu`), IPA y audio medidos **distintos** del español |
+| 5 | **`responder()` nunca devolvía "quechua"** | Su docstring lo prometía pero no llamaba a `detectar_idioma` | El origen ahora decide la voz |
+| 6 | **El piper equivocado** | `shutil.which("piper")` → `/usr/bin/piper` (otro CLI, no acepta `-m`) → "Unknown option -m" → la voz se caía | `test_piper_cli.py` (3 casos, uno ejecuta el comando de verdad) |
+| 7 | **Ollama no arrancaba solo** | La unit de systemd está `disabled` → al reiniciar la laptop el robot se quedaba sin cerebro | `asegurar_ollama()` en `server.py`. MEDIDO: el servicio vacío pesa **15,6 MB** (el modelo de 1,9 GB se carga al usarlo) |
+| 8 | **El modelo se descargaba a los 5 min** | `keep_alive: "5m"` → la pregunta siguiente pagaba los ~70 s de carga otra vez | `keep_alive="-1"` en `server.py` y `web/agente.py` |
+
+### Decisiones de Giordan (2026-12-01/02) — no re-litigar
+
+1. **Si la pregunta llega en quechua, la respuesta va en quechua** (y con la voz
+   quechua). Antes la personalidad pedía "traducela mentalmente al español"
+   porque se creía que Piper no tenía voz quechua.
+2. **Ollama arranca con el servidor**, no con el sistema. Así no hay 15 MB
+   residentes cuando no se trabaja en el proyecto, y no hay que recordar
+   ningún `systemctl enable`.
+3. **El wifi del robot va a ser un hotspot fijo** y el servidor se busca por
+   **hostname/mDNS**, para que la IP de la laptop deje de importar.
+
+### Lo que SIGUE bloqueado
+
+| # | Qué | Detalle | Quién lo resuelve |
+|---|---|---|---|
+| 1 | **El driver de NVIDIA no carga** | El módulo está compilado para el kernel `7.2.14-zen1-1-zen` pero se arrancó con `7.3.6-zen1-2-zen`. Sin `/dev/nvidia*`, **Ollama se queda colgado** en "discovering available GPUs": el socket escucha en 11434 pero no responde. | `sudo dkms autoinstall -k 7.3.6-zen1-2-zen` → `sudo mkinitcpio -P` → `sudo modprobe nvidia nvidia_uvm nvidia_drm` |
+| 2 | **La clave del wifi está versionada** | `CONF_ESP32_ROBOT/main/config.h` tiene `WIFI_SSID`/`WIFI_PASS` en texto plano, y la IP del servidor compilada. | Sacar a `config.local.h` (ignorado por git) + **rotar la clave** |
+| 3 | **La IP del servidor está compilada** | `SERVER_BASE_URL "http://192.168.12.1:8000"` en el firmware. Con hotspot la IP del host no cambia, pero el nombre es más robusto. | mDNS / hostname (R7 del firmware) |
+
+> **Ojo con lo del driver:** mientras no cargue, el 3b corre en CPU y es
+> **inusable en quechua** (ya medido: degenera en repetición). Para la demo
+> offline hay que arreglarlo primero.
+
+---
+
+## 0i. MEDICIÓN 2026-12-01: ¿robot 100 % local sin MiniMax?
+
+> Evidencia completa (con A/B, mediciones y tablas): 
+> **`docs/MEDICION_LOCAL_SIN_INTERNET.md`**. Script reproducible:
+> `scripts/medir_broken_pipe.py`.
+
+**Respuesta corta a la pregunta de Giordan:** *quitar MiniMax es viable,
+pero MiniMax NO era el motivo de que el robot no respondiera.* Tres
+hallazgos, en orden de impacto:
+
+### 1. El robot mudo por un `print()` (NO por MiniMax)
+
+**Medido contra el servidor vivo**: `POST /talk` → **HTTP 200 con 0 bytes
+de audio**, y en el log `[!] Error inesperado: [Errno 32] Broken pipe`.
+
+El stdout del servidor (`pipe:[92018]`) tiene **el extremo de lectura
+cerrado**: escribir a él da `BrokenPipeError` de inmediato. Hay **6
+`print()` sin proteger** entre las líneas 600-1050 de `server.py` (los
+`[modelo] ...`); `registrar_log()` sí está protegido, esos no.
+
+**A/B medido** (`scripts/medir_broken_pipe.py`, con `PYTHONUNBUFFERED=1`):
+
+| | `POST /talk` |
+|---|---|
+| sin el fix | **0 bytes** de audio |
+| con el fix (`print` → `registrar_log`) | **75 046 bytes** de audio |
+
+Además, el log miente: `server.py:1025` escribe siempre `"Error de Groq"`
+en un `except` que cubre Groq **y** MiniMax. Con la cuota de MiniMax
+agotada (429 "Token Plan usage limit reached") el robot enmudecía y el log
+señalaba al proveedor equivocado.
+
+### 2. MiniMax NO estaba caído: era cuota, y se recarga sola
+
+Medido el 2026-12-01: texto → **HTTP 200**, ASR → **HTTP 200**. La cuota
+que a las 08:56 daba 429 a las 13:31 daba 200. El endpoint de audio es
+**`/v1/speech_to_text`** (NO `/v1/audio/transcriptions`, que da 404).
+
+### 3. Piper YA es local, y **SÍ puede hablar quechua**
+
+- La boca **ya** es local (`voces/es_MX-ald-medium.onnx` en disco). TTS no
+  depende de MiniMax.
+- **CORRECCIÓN a §0.4 y §0 de más abajo:** *"Piper no tiene voz quechua"*
+  es **FALSO**. Se miró el catálogo de *voces de Piper* y no el de
+  **espeak-ng**, que es el frontend de fonemas que Piper usa.
+  `espeak-ng --voices` → `qu  --/M  Quechua  qu`. Con **1 línea** del
+  `.onnx.json` (`espeak.voice` = `qu`) la voz `es_MX-ald` sintetiza
+  quechua: IPA y audio medidos **distintos** del de español.
+  Lo que **no** está medido es la calidad frente a un hablante nativo.
+- **Consecuencia:** `PERSONALIDAD` (`server.py:403`) obliga a responder en
+  español *"traducela mentalmente al espanol"* **porque Piper no tenía
+  voz quechua**. Esa restricción se puede levantar.
+  → **YA SE LEVANTÓ** (commit `e557406`, decisión de Giordan): la
+  personalidad pide responder en quechua y la voz quechua se usa.
+
+### Lo que NO tiene quechua: Whisper
+
+`faster_whisper.tokenizer._LANGUAGE_CODES` = 100 idiomas, **`qu` no está**.
+En quechua **ningún motor funciona hoy**: el local inventa palabras
+("Cui que, en menor factad en CUNY") y el remoto devuelve árabe/devanagari.
+
+> **Actualización 2026-12-02 (commit `e557406`):** para las **10 frases
+> de la demo** esto ya no bloquea: se reconocen **por AUDIO** (DTW sobre
+> la envolvente de energía, contra referencias sintetizadas con la voz
+> quechua). MEDIDO: 10/10 con la misma voz y con ruido 30 %, recorte,
+> volumen 5 %, habla 20 % más lenta y silencio inicial; 7/10 con otro
+> timbre. Para preguntas **libres** en quechua sigue bloqueado (hace
+> falta un Whisper afinado en quechua chanka).
+
+Los fine-tunes de quechua de HF están en formato **Transformers**
+(`model.safetensors`); faster-whisper busca `model.bin` (CTranslate2) →
+`RuntimeError`. Además son de **Cuzco/Puno**, no de chanka. Convertirlo
+exige `transformers` (no está en el venv) + conversión CT2 + medir WER con
+audio quechua real → **sigue bloqueado por falta de hablante nativo**.
+
+### qwen2.5:7b — viable, pero NO arregla el quechua
+
+| | 3b | 7b | MiniMax |
+|---|---|---|---|
+| Español | 0,2-0,5 s | 1,5-8,5 s (mejor texto) | 0,9-2,5 s |
+| **Quechua** | **falla** | **falla igual** | **responde en quechua** |
+
+El 7b **funciona** (corrige lo que decía `PLAN_LOCAL_OLLAMA.md` §2 de que
+"no cabe"): 4,7 GB en disco, 2,7 GB en VRAM, el resto en RAM (swap 4,0 →
+5,0 GiB), carga en frío 2,5 s. La razón real del no-era es la **calidad
+en quechua (que no mejora)** y el **coste de RAM/swap**, no el tamaño.
+
+**Recomendación: quedarse con el 3b** salvo que una batería de preguntas
+de primaria diga otra cosa.
+
+### Los 3 bugs que hacen que el robot no responda (por orden)
+
+| # | Bug | Dónde | Costo | Estado |
+|---|-----|-------|-------|--------|
+| **B1** | `print()` a stdout tumba `/talk` → 0 bytes | `server.py` (5 sitios) | 15 min | ✅ `2c264a6` |
+| **B2** | El log dice "Error de Groq" cuando falla MiniMax | `server.py` (`talk()`) | 10 min | ✅ `f4a119b` |
+| **B3** | No hay rama `local` en `MOTOR_STT`: la pregunta **siempre** va a Groq o MiniMax | `server.py` (`MOTOR_STT`) | 1 rebanada | ✅ `f4a119b` |
+
+B3 es el que hace que "quitar MiniMax" **no baste**: aunque texto y TTS
+sean locales, **la oreja sigue siendo remota**. El wake word ya es local;
+la pregunta no.
+
+### Rebanadas: estado
+
+1. **R6** — B1 + B2 + B3 (con TDD). Es lo que hace que el robot
+   *responda* hoy, sin internet y sin modelos nuevos. → **HECHA**
+   (`2c264a6` + `f4a119b`).
+2. **R7** — Voz quechua local (espeak `qu`): 1 línea de config + test.
+   → **HECHA** (`e557406`), y además el reconocedor por AUDIO de las 10
+   frases de la demo.
+3. **R4/R5** — Ollama en la boca del robot y en el agente docente.
+   → **HECHAS** (`d8addc8`).
+4. **R8** — Decidir el LLM con una batería de preguntas de primaria.
+   **Rec: el 3b.** → **PENDIENTE, y bloqueada por el driver de la GPU**
+   (ver §0j): sin GPU el 3b corre en CPU y degenera en quechua.
+5. **R9** (opcional, caro) — STT quechua de verdad (convertir un
+   fine-tune CT2 + medir WER). Requiere hablante nativo.
+
+**Lo que NO recomiendo:** instalar más modelos grandes, tocar el
+firmware, cambiar el contrato HTTP.
 
 ---
 
@@ -338,8 +512,15 @@ nadie la usaba; respaldo en `/tmp/demo_t7_respaldo.sql`).
 
 **Lo que NO se pudo verificar en esta máquina (importante):**
 
-- **Quechua de verdad de punta a punta.** Piper no tiene voz quechua
-  (catálogo de 30 idiomas, ninguno quechua), así que el audio sintetizado de
+- **Quechua de verdad de punta a punta.** ~~Piper no tiene voz quechua
+  (catálogo de 30 idiomas, ninguno quechua)~~ → **CORREGIDO el
+  2026-12-01**: se miró el catálogo de *voces de Piper* y no el de
+  **espeak-ng**, que es el frontend de fonemas que Piper usa. espeak-ng
+  **sí tiene quechua (`qu`)**: con 1 línea del `.onnx.json`
+  (`espeak.voice` = `qu`) la voz `es_MX-ald` sintetiza quechua local
+  (IPA y audio medidos distintos del de español). Lo que **no** está
+  medido es la calidad frente a un hablante nativo.
+  Así que el audio sintetizado de
   "Puka wasi rikuni" es español y el ASR devuelve basura en árabe o
   devanagari. Lo verificado es: la **detección** funciona, la **traducción**
   funciona (media 0,559 vs 0,287 del control) y el **pipeline** atraviesa
@@ -531,7 +712,7 @@ Todos medidos hoy, no heredados. Detalle en `docs/PLAN_RAG_QUECHUA.md` §0.
 |---|---|---|
 | 0.1 | La carpeta anterior **estaba en la papelera**, no borrada | Por eso "la BD no se encontraba" |
 | 0.3 | `paraphrase-multilingual-MiniLM-L12-v2` **no alinea quechua con español**, y el ranking está **invertido** (correcto 0,036 < incorrecto 0,150) | **Fase A bloqueante** |
-| 0.4 | **Piper no tiene voz quechua** (30 idiomas, ninguno quechua) | El robot no puede hablar quechua con Piper |
+| 0.4 | ~~**Piper no tiene voz quechua** (30 idiomas, ninguno quechua)~~ **CORREGIDO el 2026-12-01: FALSO** | Piper usa **espeak-ng** como frontend de fonemas, y espeak-ng **sí tiene quechua (`qu`)**. Cambiando 1 línea del `.onnx.json` (`espeak.voice` = `qu`) la voz `es_MX-ald` sintetiza quechua local. Medido: IPA y audio distintos del de español. Ver `docs/MEDICION_LOCAL_SIN_INTERNET.md` §3 |
 | 0.5 | `estado` = **100 % "Respondida"** (52/52) | **La dificultad NO se mide con `estado`** → usar `origen_respuesta`, `ms_stt`, evasivas |
 | 0.6 | `idioma` guarda "Quechua solicitado" (3 filas), no un idioma | **"En qué idioma preguntan más" hoy es imposible** → separar idioma de intención |
 | 0.7 | Corpus de prueba: 4 textos rotos (`actividadThrough`, `laFluid`, `losTankes`, `again`), 1 724 palabras | Corpus demasiado pequeño + texto que hay que arreglar |
