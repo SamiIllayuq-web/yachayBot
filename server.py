@@ -135,14 +135,20 @@ MINIMAX_BASE = os.environ.get(
 )
 MODELO_STT_MINIMAX = "asr-1.0"
 
-# Motor de transcripcion: "groq" (Whisper) o "minimax" (asr-1.0).
+# Motor de transcripcion: "groq" (Whisper), "minimax" (asr-1.0) o "local".
+#
+# "local" es faster-whisper en la propia maquina: NO necesita internet ni
+# clave. Es el motor que hace que el robot funcione sin conexion.
 #
 # Si no se dice nada, se elige el que tenga clave: antes el default era
 # "groq" y, sin clave de Groq, /talk devolvia 401 y el robot se quedaba
 # mudo (audio de 0 bytes). Ahora gana el que tenga clave; y sin ninguna
 # clave, se queda el de Groq para que el error sea el del contrato.
+#
+# El orden NO es fijo: la variable de entorno manda. Para trabajar sin
+# internet: `YACHAYBOT_STT_PROVIDER=local`.
 MOTOR_STT = os.environ.get("YACHAYBOT_STT_PROVIDER", "").strip().lower()
-if MOTOR_STT not in ("groq", "minimax"):
+if MOTOR_STT not in ("groq", "minimax", "local"):
     MOTOR_STT = "minimax" if MINIMAX_API_KEY and not GROQ_API_KEY else "groq"
 
 # Groq retiro llama-3.3-70b-versatile para las capas gratuita y developer el
@@ -576,11 +582,8 @@ def transcribir_minimax(pcm_bytes, modo_wake=False):
     return (respuesta.json().get("text") or "").strip()
 
 
-def transcribir(pcm_bytes, modo_wake=False):
-    """Transcribe el audio del robot con el motor configurado."""
-    if MOTOR_STT == "minimax":
-        return transcribir_minimax(pcm_bytes, modo_wake)
-
+def transcribir_groq(pcm_bytes, modo_wake=False):
+    """Transcribe con Groq (Whisper `whisper-large-v3-turbo`)."""
     wav = pcm_a_wav(pcm_bytes)
     datos = {
         "model": MODELO_STT,
@@ -599,6 +602,19 @@ def transcribir(pcm_bytes, modo_wake=False):
     )
     respuesta.raise_for_status()
     return respuesta.json().get("text", "").strip()
+
+
+def transcribir(pcm_bytes, modo_wake=False):
+    """Transcribe el audio del robot con el motor configurado.
+
+    Motores: "minimax" (asr-1.0), "groq" (Whisper) y "local"
+    (faster-whisper en esta maquina, sin internet).
+    """
+    if MOTOR_STT == "minimax":
+        return transcribir_minimax(pcm_bytes, modo_wake)
+    if MOTOR_STT == "local":
+        return transcribir_pregunta_local(pcm_bytes, modo_wake)
+    return transcribir_groq(pcm_bytes, modo_wake)
 
 
 def transcribir_local(pcm_bytes):
@@ -629,6 +645,37 @@ def transcribir_local(pcm_bytes):
     except Exception as error:
         registrar_log(f"[wake] El STT local fallo ({error}); se usa el remoto.")
         return ""
+
+
+def transcribir_pregunta_local(pcm_bytes, modo_wake=False):
+    """Transcribe la PREGUNTA en local, sin internet.
+
+    Es la pieza que hace que el robot funcione sin conexion: con
+    `YACHAYBOT_STT_PROVIDER=local` la pregunta se transcribe con
+    faster-whisper en esta maquina.
+
+    Para la pregunta NO se usa el prompt del nombre: Whisper lo repite
+    como si el nino lo hubiera dicho ("El nombre del robot es Yachaybot"
+    en 5 de 6 preguntas medidas) y eso se guardaria como la pregunta.
+    Por eso `voz.asr_local` tiene dos funciones: `detectar_nombre` (con
+    prompt, para despertar) y `transcribir` (sin prompt, para la pregunta).
+
+    Limitacion medida: en quechua el Whisper local NO transcribe bien
+    (Whisper no tiene quechua entre sus 100 idiomas: el audio quechua sale
+    como "Cui que, en menor factad en CUNY"). En espanol funciona. Por eso
+    el wake word es local SIEMPRE, pero la pregunta solo se pone en local
+    cuando se acepta ese nivel de error.
+    """
+    from voz import asr_local
+
+    if not asr_local.disponible():
+        raise RuntimeError(
+            "El motor STT local necesita faster-whisper, que no esta instalado."
+        )
+
+    if modo_wake:
+        return asr_local.detectar_nombre(pcm_bytes, SAMPLE_RATE_ENTRADA)
+    return asr_local.transcribir(pcm_bytes, SAMPLE_RATE_ENTRADA)
 
 
 def transcribir_wake(pcm_bytes):
@@ -1109,6 +1156,7 @@ def talk():
 
     tiempos = {"subida": subida_ms}
     texto = ""
+    proveedor_error = "servidor"
     try:
         texto = recuperar_pregunta_wake(pcm)
         if texto:
@@ -1147,10 +1195,24 @@ def talk():
         return Response(audio, mimetype="application/octet-stream")
     except requests.HTTPError as error:
         detalle = error.response.text[:300] if error.response is not None else str(error)
-        registrar_log(f"[!] Error de Groq: {detalle}")
+        # El error dice QUE proveedor fallo: el mismo `except` cubre a
+        # Groq y a MiniMax, asi que escribir siempre "Error de Groq"
+        # señalaba al proveedor equivocado. Con la cuota de MiniMax
+        # agotada (429 "Token Plan usage limit reached") el robot
+        # enmudecía y el log senalaba a Groq.
+        url_error = str(getattr(error.response, "url", "") or "").lower()
+        if "groq" in url_error:
+            proveedor_error = "Groq"
+        elif "minimax" in url_error:
+            proveedor_error = "MiniMax"
+        else:
+            # Si la URL no lo dice (un error de red sin URL), no se inventa:
+            # se dice "remoto", que es lo que se sabe.
+            proveedor_error = "remoto"
+        registrar_log(f"[!] Error de {proveedor_error}: {detalle}")
         tiempos["total"] = int((time.time() - inicio) * 1000)
         guardar_interaccion(
-            pcm, texto, "", "error_groq", tiempos,
+            pcm, texto, "", f"error_{proveedor_error.lower()}", tiempos,
             estado="Error del servicio", detalle_error=detalle,
         )
         return Response(b"", mimetype="application/octet-stream")
@@ -1158,7 +1220,7 @@ def talk():
         registrar_log(f"[!] Error inesperado: {error}")
         tiempos["total"] = int((time.time() - inicio) * 1000)
         guardar_interaccion(
-            pcm, texto, "", "error_servidor", tiempos,
+            pcm, texto, "", f"error_{proveedor_error}", tiempos,
             estado="Error del servidor", detalle_error=str(error),
         )
         return Response(b"", mimetype="application/octet-stream")
