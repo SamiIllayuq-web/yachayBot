@@ -119,6 +119,82 @@ class LogRoto(unittest.TestCase):
             self.assertEqual(wav.getnchannels(), 1)
             self.assertEqual(wav.getframerate(), 16000)
 
+    def test_05_las_rutas_no_usan_print_directo(self):
+        """El camino de `/wake` y `/talk` no puede escribir en el stdout.
+
+        Este es el BUG REAL que se midio (ver `scripts/medir_broken_pipe.py`):
+        el servidor arrancado con `&` deja el stdout apuntando a un pipe SIN
+        lector, y cada `print()` lanza `BrokenPipeError` de inmediato. Con
+        `print()` en el camino de la ruta, `/talk` devuelve HTTP 200 con
+        **0 bytes de audio** y el robot queda mudo.
+
+        MEDIDO: sin el fix → 0 bytes; con el fix → 75 046 bytes.
+
+        El test es de ESTRUCTURA, no de ejecucion: no basta con que el log
+        no tumbe la ruta, tiene que no existir el `print()` en el camino.
+        """
+        import ast
+        import inspect
+
+        import server
+
+        # Las lineas del modulo que estan en el camino de las rutas.
+        lineas_ruta = {
+            "wake", "talk", "transcribir", "transcribir_wake",
+            "transcribir_local", "transcribir_pregunta_local",
+            "transcribir_groq", "transcribir_minimax", "pensar",
+            "responder", "sintetizar", "sintetizar_en_memoria",
+            "sintetizar_lento", "cargar_voz_en_memoria", "asegurar_voz",
+            "asegurar_voz_quechua", "registrar_log", "guardar_interaccion",
+            "responder_localmente", "buscar_respuesta_quechua_validada",
+        }
+
+        arbol = ast.parse(inspect.getsource(server))
+        fonctions = {
+            n.name: n for n in ast.walk(arbol)
+            if isinstance(n, ast.FunctionDef)
+        }
+        visitadas = set()
+        pendientes = list(lineas_ruta)
+        while pendientes:
+            nombre = pendientes.pop()
+            if nombre in visitadas or nombre not in fonctions:
+                continue
+            visitadas.add(nombre)
+            # Si llama a otra funcion del modulo, esa tambien esta en el camino.
+            for llamada in ast.walk(fonctions[nombre]):
+                if isinstance(llamada, ast.Call) and isinstance(llamada.func, ast.Name):
+                    pendientes.append(llamada.func.id)
+
+        # Un `print()` NO es infraccion si esta dentro de un `try` con
+        # `except`: ahi el error se traga y la ruta sigue. `registrar_log`
+        # tiene exactamente esa forma (es su unico `print`, como respaldo
+        # cuando no hay archivo de log).
+        infracciones = []
+        for nombre in sorted(visitadas):
+            nodo_funcion = fonctions[nombre]
+            protegidos = set()
+            for nodo in ast.walk(nodo_funcion):
+                if isinstance(nodo, ast.Try):
+                    for rama in nodo.body:
+                        for hijo in ast.walk(rama):
+                            protegidos.add(id(hijo))
+            for nodo in ast.walk(nodo_funcion):
+                if not (isinstance(nodo, ast.Call) and isinstance(nodo.func, ast.Name)):
+                    continue
+                if nodo.func.id != "print":
+                    continue
+                if id(nodo) in protegidos:
+                    continue
+                infracciones.append(nombre)
+
+        self.assertEqual(
+            infracciones,
+            [],
+            "print() en el camino de /wake o /talk: un stdout roto tumba la "
+            "ruta (ver scripts/medir_broken_pipe.py)",
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

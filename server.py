@@ -583,14 +583,18 @@ def pensar(texto_usuario):
                 mensaje.get("content"), mensaje.get("reasoning_content")
             )
             if texto_respuesta:
-                print(f"[modelo] {proveedor}/{modelo}")
+                registrar_log(f"[modelo] {proveedor}/{modelo}")
                 break
-            print(f"[modelo] {proveedor}/{modelo} devolvio texto vacio; probando respaldo...")
+            registrar_log(
+                f"[modelo] {proveedor}/{modelo} devolvio texto vacio; probando respaldo..."
+            )
             continue
 
         detalle = candidato.text.lower()
         if "model_not_found" in detalle or "does not exist" in detalle:
-            print(f"[modelo] {proveedor}/{modelo} no disponible; probando respaldo...")
+            registrar_log(
+                f"[modelo] {proveedor}/{modelo} no disponible; probando respaldo..."
+            )
             respuesta_http = candidato
             continue
 
@@ -640,7 +644,7 @@ def asegurar_voz(nombre):
     if not ruta_remota:
         return modelo
 
-    print(f"Falta la voz {nombre}. Descargando una sola vez...")
+    registrar_log(f"Falta la voz {nombre}. Descargando una sola vez...")
     for extension in (".onnx", ".onnx.json"):
         destino = os.path.join(carpeta, nombre + extension)
         if os.path.exists(destino) and os.path.getsize(destino) > 1000:
@@ -676,7 +680,7 @@ def cargar_voz_en_memoria():
             VOZ_CARGADA.config.length_scale = float(VELOCIDAD_VOZ)
         except Exception:
             pass
-        print(f"Voz de Piper cargada en memoria: {NOMBRE_VOZ}")
+        registrar_log(f"Voz de Piper cargada en memoria: {NOMBRE_VOZ}")
     return VOZ_CARGADA
 
 
@@ -755,7 +759,7 @@ def sintetizar(texto):
             pcm, rate = sintetizar_en_memoria(texto)
             return remuestrear(pcm, rate)
         except Exception as error:
-            print(f"Piper en memoria fallo ({error}). Se usara el modo compatible.")
+            registrar_log(f"Piper en memoria fallo ({error}). Se usara el modo compatible.")
             PIPER_LIB_OK = False
     return sintetizar_lento(texto)
 
