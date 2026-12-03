@@ -185,21 +185,28 @@ está en `VARIANTES_WAKE_PARTIDAS` (`robot/cerebro.py`).
 ## 5. Al terminar la prueba: limpiar la base
 
 Cada `POST /talk` **inserta una fila** en `interacciones`. La base de
-producción tiene 52 filas y son datos reales de la v1.
+producción tiene **25 filas de prueba** (20 en quechua + 5 en español).
 
 ```bash
 # Ver cuántas hay ahora
 psql -h 127.0.0.1 -U postgres -d yachaybot -tAc \
   "select count(*), max(id) from interacciones;"
 
-# Borrar SOLO las filas de la prueba (ajusta el id si hace falta)
-psql -h 127.0.0.1 -U postgres -d yachaybot -c \
-  "delete from interacciones where id > 57;"
+# Borrar SOLO las filas que dejó la demo (no depende de los ids)
+.venv/bin/python scripts/limpiar_demo.py
 
-# Verificar que volvió a 52
+# Verificar que volvió a 25
 psql -h 127.0.0.1 -U postgres -d yachaybot -tAc \
   "select count(*), max(id) from interacciones;"
 ```
+
+> **No uses `delete from interacciones where id > 25`.** Los ids de la base
+> limpia **no son 1-25**: cuando la base se recreó, la secuencia de
+> PostgreSQL siguió desde donde iba y las filas quedaron con ids 159-183.
+> Ese `delete` borraba las 25 filas **buenas** y dejaba la base vacía
+> (medido: proponía borrar las 28 filas de una base con 25 + 3 de demo).
+> `scripts/limpiar_demo.py` usa como criterio las **25 filas más antiguas
+> por fecha**, que es como las genera `scripts/generar_datos_prueba.py`.
 
 > **La base se recreó desde cero en R2 (2026-11-30).** Ya no hay un dump
 > con "las filas originales": los 25 datos de prueba son los datos de la

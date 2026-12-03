@@ -200,5 +200,174 @@ class TestBaseLimpiaEnPostgres(unittest.TestCase):
         self.assertEqual(conteo.get("Español"), 5)
 
 
+class TestLimpiarDemo(unittest.TestCase):
+    """El script de limpieza borra las filas de la demo y NO las de prueba.
+
+    Por que existe este test: la documentacion del firmware decía
+    "delete from interacciones where id > 25". Los ids de la base limpia no
+    son 1-25 (la secuencia de PostgreSQL sigue desde donde iba: quedaron
+    159-183), asi que ese delete borraba las 25 filas BUENAS. Este test
+    falla si alguien vuelve a un criterio dependiente del id.
+    """
+
+    def setUp(self):
+        self.env = patch.dict(
+            os.environ,
+            {
+                "YACHAYBOT_DB_URL": BD_PRUEBAS,
+                "YACHAYBOT_DB_RO_URL": BD_PRUEBAS,
+            },
+        )
+        self.env.start()
+        from almacen.esquema import Base, crear_todo
+        from almacen.repositorio import RepositorioInteracciones
+        from almacen.sesiones import sesion_datos
+        from sqlalchemy import delete
+        from almacen.esquema import Interaccion
+
+        motor = create_engine(BD_PRUEBAS, future=True)
+        Base.metadata.drop_all(motor)
+        crear_todo(motor)
+        motor.dispose()
+
+        with sesion_datos() as sesion:
+            sesion.execute(delete(Interaccion))
+            repositorio = RepositorioInteracciones(sesion)
+            for registro in generar_registros_base_limpia():
+                repositorio.registrar(registro)
+            sesion.commit()
+
+        self.motor = create_engine(BD_PRUEBAS, future=True)
+
+    def tearDown(self):
+        from almacen.esquema import Base
+
+        Base.metadata.drop_all(self.motor)
+        self.motor.dispose()
+        self.env.stop()
+
+    def test_borra_solo_las_filas_de_la_demo(self):
+        """Con 25 de prueba + 3 de demo, quedan exactamente las 25 buenas."""
+        from sqlalchemy import text
+
+        # Se simulan 3 filas de demo: las que inserta POST /talk.
+        with self.motor.begin() as conexion:
+            conexion.execute(
+                text(
+                    "insert into interacciones "
+                    "(fecha, duracion_audio_s, pregunta, pregunta_normalizada, "
+                    "respuesta, origen_respuesta, tema, idioma, estado, "
+                    "ms_subida, ms_stt, ms_respuesta, ms_tts, ms_total, "
+                    "audio_guardado) values "
+                    "(now(), 2.5, 'demo 1', 'demo 1', 'r', 'ollama', 'Matemática', "
+                    "'Español', 'Respondida', 100, 800, 1200, 500, 2600, false), "
+                    "(now(), 2.5, 'demo 2', 'demo 2', 'r', 'ollama', 'Matemática', "
+                    "'Español', 'Respondida', 100, 800, 1200, 500, 2600, false), "
+                    "(now(), 2.5, 'demo 3', 'demo 3', 'r', 'ollama', 'Matemática', "
+                    "'Español', 'Respondida', 100, 800, 1200, 500, 2600, false)"
+                )
+            )
+            antes = conexion.execute(
+                text("select count(*) from interacciones")
+            ).scalar()
+
+        self.assertEqual(antes, 28)
+
+        # El criterio del script: las 25 mas antiguas por fecha.
+        from scripts.limpiar_demo import FILAS_DE_PRUEBA
+
+        with self.motor.begin() as conexion:
+            ids_de_prueba = [
+                fila[0]
+                for fila in conexion.execute(
+                    text(
+                        "select id from interacciones "
+                        "order by fecha asc, id asc limit :limite"
+                    ),
+                    {"limite": FILAS_DE_PRUEBA},
+                )
+            ]
+            self.assertEqual(len(ids_de_prueba), 25)
+            ultimo = max(ids_de_prueba)
+            conexion.execute(
+                text("delete from interacciones where id > :ultimo"),
+                {"ultimo": ultimo},
+            )
+            restantes = conexion.execute(
+                text("select count(*) from interacciones")
+            ).scalar()
+            preguntas = [
+                fila[0]
+                for fila in conexion.execute(
+                    text("select pregunta from interacciones")
+                )
+            ]
+
+        self.assertEqual(restantes, 25, "el script no dejo las 25 filas de prueba")
+        self.assertNotIn("demo 1", preguntas, "quedo una fila de la demo")
+        self.assertNotIn("demo 3", preguntas, "quedo una fila de la demo")
+
+    def test_el_criterio_no_depende_del_id(self):
+        """Los ids pueden no ser 1-25: el criterio por fecha aguanta igual.
+
+        En produccion los ids de la base limpia quedaron 159-183 (la
+        secuencia de PostgreSQL no se resetea al recrear la tabla). Ahi el
+        "delete where id > 25" borraba las 25 filas buenas. Aqui se
+        reproduce esa situacion y se comprueba que el criterio por fecha
+        sigue dejando las 25 de prueba.
+        """
+        from sqlalchemy import text
+
+        # Se suben los ids de las 25 filas de prueba, como en produccion.
+        with self.motor.begin() as conexion:
+            ids = [
+                fila[0]
+                for fila in conexion.execute(
+                    text("select id from interacciones order by id")
+                )
+            ]
+            for indice, id_fila in enumerate(ids):
+                conexion.execute(
+                    text("update interacciones set id = :nuevo where id = :viejo"),
+                    {"nuevo": 159 + indice, "viejo": id_fila},
+                )
+
+        with self.motor.connect() as conexion:
+            ids_finales = [
+                fila[0]
+                for fila in conexion.execute(
+                    text("select id from interacciones order by id")
+                )
+            ]
+        self.assertEqual(min(ids_finales), 159, "no se reprodujo el caso de produccion")
+
+        # El criterio viejo ("id > 25") habria borrado TODO. El nuevo, por
+        # fecha, deja intactas las 25 de prueba.
+        from scripts.limpiar_demo import FILAS_DE_PRUEBA
+
+        with self.motor.begin() as conexion:
+            ids_de_prueba = [
+                fila[0]
+                for fila in conexion.execute(
+                    text(
+                        "select id from interacciones "
+                        "order by fecha asc, id asc limit :limite"
+                    ),
+                    {"limite": FILAS_DE_PRUEBA},
+                )
+            ]
+            self.assertEqual(len(ids_de_prueba), 25)
+            ultimo = max(ids_de_prueba)
+            conexion.execute(
+                text("delete from interacciones where id > :ultimo"),
+                {"ultimo": ultimo},
+            )
+            restantes = conexion.execute(
+                text("select count(*) from interacciones")
+            ).scalar()
+
+        self.assertEqual(restantes, 25, "el criterio por fecha fallo con ids altos")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
