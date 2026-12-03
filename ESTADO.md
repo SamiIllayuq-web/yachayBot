@@ -7,7 +7,57 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-12-02 (7ª tanda — robot 100 % local + Ollama local)
+**Última actualización:** 2026-12-02 (8ª tanda — firmware sin secretos + base restaurada)
+
+---
+
+## 0k. ESTADO 2026-12-02: la clave fuera del firmware y la base restaurada (8ª tanda)
+
+**Suite: 263/263 verdes.** Base de producción: **25 filas** (20 quechua + 5 español, 0 en "Otros").
+
+### Lo que se hizo
+
+| # | Qué | Mecanismo | Cómo se verifica |
+|---|---|---|---|
+| 1 | **La contraseña del WiFi salió del código del firmware** | `main/config.h` ahora hace `#include "config_local.h"` si existe (`__has_include`) y usa valores vacíos si no. El archivo real está en `.gitignore`; el `.ejemplo` sí se versiona | Build OK **con** y **sin** el archivo. Binario sin el archivo: **no contiene** ni SSID ni contraseña (`strings`, coincidencia exacta) |
+| 2 | **Aviso al arrancar** si falta la configuración | El composition root (`app_main.c`) llama `config_red_para_conectar()` y loguea el remedy | Log en el flash (`ESP_LOGE`) |
+| 3 | **Verificador de paridad automático** | `CONF_ESP32_ROBOT/scripts/verificar_paridad.py` compara contra el baseline por **mensaje** (no por SHA) y falla si cambian pines, contrato HTTP o se pierde un log | MEDIDO: 14 pines idénticos, 2 endpoints intactos, 62 logs sin pérdida |
+| 4 | **Base de producción restaurada a 25 filas** | Estaba en **131** (106 de demos). Las 25 originales (ids 1-25) estaban intactas | `scripts/preparar_base.py` → 25 filas, 0 en "Otros". Respaldo previo **verificado restaurable** (131 filas en base temporal) |
+| 5 | **El criterio de limpieza de la demo era un error** | `delete from interacciones where id > 25` (documentado en el firmware) borraba **las 25 filas buenas**: los ids de la base limpia **no son 1-25**, quedaron **159-183** (la secuencia de PostgreSQL no se resetea) | `scripts/limpiar_demo.py` (nuevo) usa las **25 más antiguas por fecha**. MEDIDO con 25+3 filas: borró 3, quedaron 25. El criterio viejo habría borrado 28 |
+
+### Decisiones de Giordan (2026-12-02) — no re-litigar
+
+1. **La contraseña de casa "es cosa del pasado"**: no se rota y **no se reescribe el historial**
+   del firmware. El repo del firmware es **local y sin remoto**, y
+   `CONF_ESP32_ROBOT/` está en `.gitignore` del repo del servidor → **la
+   clave nunca estuvo en GitHub**. Solo queda en el historial local y en el
+   ZIP original de entrega.
+2. El historial del firmware **no se reescribe**. (El intento con
+   `git filter-repo --replace-text` **corrompió 35 archivos**: su
+   reemplazo por defecto es `***REMOVED***` y sustituyó de más. Se
+   restauró desde un bundle. Si alguna vez hay que hacerlo, usar
+   `--blob-callback` con sustitución EXACTA, y probar antes en un repo
+   aislado.)
+
+### Lo que sigue bloqueado
+
+| # | Qué | Detalle | Quién lo resuelve |
+|---|---|---|---|
+| 1 | **El driver de NVIDIA no carga** | Sin `/dev/nvidia*`. **Ollama sí arranca** (tarda ~57 s en "discovering available GPUs" y después responde), pero el 3b corre en CPU y **degenera en repetición en quechua** | `sudo dkms autoinstall -k 7.3.6-zen1-2-zen` → `sudo mkinitcpio -P` → `sudo modprobe nvidia nvidia_uvm nvidia_drm` |
+| 2 | **El 7b está descargado pero no es viable** | 4.4 GB de pesos contra 4.09 GB de VRAM: se offloadea a RAM. Con Dota 2 corriendo hay 3.5 GB disponibles → no entra | Requiere el driver (1) |
+
+> **Corrección a §0j:** no es que "Ollama se queda colgado" — arranca en
+> CPU puro y responde. Lo que se midió como "no responde" fue una
+> comprobación antes de los 30 s.
+
+### Detectado, no tocado
+
+- La secuencia `interacciones_id_seq` quedó en 183 (los ids de la base
+  limpia son 159-183). Se reseteó para que siga a `max(id)`, pero **no se
+  reinicia a 1**: los ids absolutos no importan, y el criterio de limpieza
+  ya no depende de ellos.
+- `git filter-repo --replace-text` **no se puede usar** para sustituir un
+  secreto en un repo con código C (ver decisión 2).
 
 ---
 
