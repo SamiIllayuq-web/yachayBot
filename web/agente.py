@@ -352,10 +352,14 @@ class ModeloHTTP:
                 # La carga del modelo en VRAM cuesta ~70 s: sin esto, cada
                 # consulta del docente paga la recarga.
                 #
-                # keep_alive "-1" = el modelo se queda cargado PARA SIEMPRE
+                # keep_alive "-1s" = el modelo se queda cargado PARA SIEMPRE
                 # mientras el servicio viva (mismo criterio que el robot:
                 # ver `server.py:_preparar_llamada`).
-                keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1"),
+                #
+                # OJO: la unidad importa. MEDIDO: con `keep_alive: "-1"`
+                # Ollama responde 400 `{"error":"time: missing unit in
+                # duration \"-1\""}`.
+                keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1s"),
             )
             url = self.base.rstrip("/") + "/api/chat"
         else:

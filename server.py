@@ -784,13 +784,18 @@ def _preparar_llamada(proveedor: str, modelo: str, mensajes):
             # La carga del modelo en VRAM cuesta ~70 s: sin esto, cada
             # pregunta del nino paga la recarga.
             #
-            # keep_alive "-1" = el modelo se queda cargado PARA SIEMPRE
+            # keep_alive "-1s" = el modelo se queda cargado PARA SIEMPRE
             # mientras el servicio viva. Antes era "5m": tras 5 minutos
             # sin preguntas los 1,9 GB se devolvian a la RAM y la
             # siguiente pregunta pagaba los ~70 s otra vez. MEDIDO: con
             # "5m" la primera respuesta tras un rato tarda 8,4 s (en CPU,
-            # sin GPU) y con "-1" es de inmediato.
-            keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1"),
+            # sin GPU) y con "-1s" es de inmediato.
+            #
+            # OJO: la unidad importa. MEDIDO: con `keep_alive: "-1"` Ollama
+            # responde 400 `{"error":"time: missing unit in duration
+            # \"-1\""}`. La ruta `/api/chat` exige una duracion con
+            # unidad ("-1s", "30m", "2h").
+            keep_alive=os.environ.get("OLLAMA_KEEP_ALIVE", "-1s"),
         )
     elif proveedor == "groq":
         cuerpo["max_completion_tokens"] = 256

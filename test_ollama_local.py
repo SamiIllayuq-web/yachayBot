@@ -105,6 +105,24 @@ class LlamadaAlProveedor(unittest.TestCase):
         _, _, cuerpo, _ = self._llamada()
         self.assertTrue(cuerpo["keep_alive"])
 
+    def test_04b_el_keep_alive_lleva_unidad_de_tiempo(self):
+        """`"-1"` sin unidad hace que Ollama responda 400.
+
+        MEDIDO: `POST /api/chat` con `keep_alive: "-1"` devuelve
+        `{"error":"time: missing unit in duration \\"-1\\""}`. Con `"-1s"`
+        responde 200 y el modelo se queda cargado para siempre.
+
+        El test anterior (truthy) no lo detectaba: `"-1"` tambien es
+        truthy, pero es un valor que Ollama rechaza.
+        """
+        _, _, cuerpo, _ = self._llamada()
+        self.assertRegex(
+            cuerpo["keep_alive"],
+            r"^-?\d+(s|m|h)$",
+            f"keep_alive={cuerpo['keep_alive']!r} no lleva unidad de tiempo: "
+            "Ollama responde 400 con 'missing unit in duration'",
+        )
+
     def test_05_no_es_modo_stream(self):
         """El servidor lee la respuesta completa de una vez."""
         _, _, cuerpo, _ = self._llamada()

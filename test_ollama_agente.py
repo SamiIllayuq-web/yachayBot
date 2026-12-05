@@ -94,6 +94,24 @@ class CuerpoDeLaLlamada(unittest.TestCase):
         """`keep_alive`: cargar el modelo en VRAM cuesta ~70 s."""
         self.assertTrue(self._cuerpo()["body"]["keep_alive"])
 
+    def test_03b_el_keep_alive_lleva_unidad_de_tiempo(self):
+        """`"-1"` sin unidad hace que Ollama responda 400.
+
+        MEDIDO: `POST /api/chat` con `keep_alive: "-1"` devuelve
+        `{"error":"time: missing unit in duration \\"-1\\""}`. Con `"-1s"`
+        responde 200 y el modelo se queda cargado para siempre.
+
+        El test anterior (truthy) no lo detectaba: `"-1"` tambien es
+        truthy, pero es un valor que Ollama rechaza.
+        """
+        keep_alive = self._cuerpo()["body"]["keep_alive"]
+        self.assertRegex(
+            keep_alive,
+            r"^-?\d+(s|m|h)$",
+            f"keep_alive={keep_alive!r} no lleva unidad de tiempo: "
+            "Ollama responde 400 con 'missing unit in duration'",
+        )
+
     def test_04_no_manda_authorization(self):
         """Ollama es local: no hay clave que se pueda equivocar."""
         self.assertNotIn("Authorization", self._cuerpo()["headers"])
