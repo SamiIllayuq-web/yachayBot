@@ -38,6 +38,16 @@ DATOS_REFERENCIA = [
     ("2026-08-20T12:00:00", "como programo un robot", "Tecnología", 1100),
 ]
 
+# Datos con variedad de IDIOMA, para los indicadores por idioma y por
+# materia. Cada fila es (fecha, pregunta, tema, idioma).
+DATOS_POR_IDIOMA = [
+    ("2026-08-21T09:00:00", "hayka ruray kunan", "Matemática", "Quechua"),
+    ("2026-08-21T09:05:00", "rimay qillqay", "Comunicación", "Quechua"),
+    ("2026-08-21T09:10:00", "kaypi papata mikhuykunan", "Ciencias naturales", "Quechua"),
+    ("2026-08-21T09:15:00", "como sumo fracciones", "Matemática", "Español"),
+    ("2026-08-21T09:20:00", "que es un ecosistema", "Ciencias naturales", "Español"),
+]
+
 
 class ModeloSimulado:
     """Doble de prueba del modelo de lenguaje.
@@ -244,6 +254,106 @@ class PanelSobrePostgres(unittest.TestCase):
         respuesta = self.cliente.get("/dashboard?dias=0&tema=Matemática")
         html = respuesta.get_data(as_text=True)
         self.assertNotIn("Esta vista sale vacia", html)
+
+    # ------------------------------------------------------------------
+    # Indicadores por idioma
+    # ------------------------------------------------------------------
+
+    def test_15_la_api_trae_el_conteo_por_idioma(self):
+        """Cuantas preguntas se hicieron en quechua y cuantas en espanol.
+
+        Es el KPI que pide el docente: de tantas preguntas, cuantas
+        llegaron en quechua. El campo `idioma` ya se guardaba, pero no se
+        agregaba en ningun indicador.
+        """
+        self._registrar_por_idioma()
+        respuesta = self.cliente.get("/api/estadisticas?dias=0")
+        self.assertEqual(respuesta.status_code, 200)
+
+        por_idioma = {
+            fila["idioma"]: fila["cantidad"] for fila in respuesta.json["por_idioma"]
+        }
+        # Los 5 datos de referencia son todos en espanol, y
+        # DATOS_POR_IDIOMA anade 3 en quechua y 2 en espanol.
+        self.assertEqual(por_idioma["Quechua"], 3)
+        self.assertEqual(por_idioma["Español"], 7)
+        # Los dos idiomas juntos son el total: no hay preguntas sin clasificar.
+        self.assertEqual(sum(por_idioma.values()), respuesta.json["total"])
+
+    def test_16_el_porcentaje_de_quechua_es_consistente(self):
+        """El porcentaje de quechua sale del total, no se inventa."""
+        self._registrar_por_idioma()
+        respuesta = self.cliente.get("/api/estadisticas?dias=0")
+        datos = respuesta.json
+        total = datos["total"]
+        for fila in datos["por_idioma"]:
+            esperado = round(fila["cantidad"] * 100 / total, 1)
+            self.assertEqual(fila["porcentaje"], esperado)
+
+    def test_17_el_cruce_idioma_por_materia(self):
+        """De cada materia, cuantas preguntas en quechua y cuantas en espanol.
+
+        Es el segundo KPI: de tantas preguntas de una materia, cuantas
+        fueron en quechua.
+        """
+        self._registrar_por_idioma()
+        respuesta = self.cliente.get("/api/estadisticas?dias=0")
+        self.assertEqual(respuesta.status_code, 200)
+
+        cruce = {
+            fila["tema"]: fila for fila in respuesta.json["por_tema_idioma"]
+        }
+        # Matematica: los datos de referencia traen 1 en espanol ("dame una
+        # definicion de matematica") y DATOS_POR_IDIOMA anade 1 en quechua
+        # y 1 mas en espanol -> 1 quechua + 2 espanol.
+        matematica = cruce["Matemática"]
+        self.assertEqual(matematica["por_idioma"]["Quechua"], 1)
+        self.assertEqual(matematica["por_idioma"]["Español"], 2)
+        self.assertEqual(matematica["cantidad"], 3)
+        # Ciencias naturales: 1 en quechua + 1 en espanol.
+        naturales = cruce["Ciencias naturales"]
+        self.assertEqual(naturales["por_idioma"]["Quechua"], 1)
+        self.assertEqual(naturales["por_idioma"]["Español"], 1)
+        self.assertEqual(naturales["cantidad"], 2)
+        # Comunicacion: 1 en quechua y nada en espanol.
+        comunicacion = cruce["Comunicación"]
+        self.assertEqual(comunicacion["por_idioma"]["Quechua"], 1)
+        self.assertNotIn("Español", comunicacion["por_idioma"])
+
+    def test_18_el_panel_muestra_los_indicadores_de_idioma(self):
+        """Los KPIs tienen que verse en la pagina, no solo en la API."""
+        self._registrar_por_idioma()
+        respuesta = self.cliente.get("/dashboard?dias=0")
+        html = respuesta.get_data(as_text=True)
+        self.assertIn("Quechua", html)
+        self.assertIn("preguntas en quechua", html.lower())
+
+    def test_19_el_filtro_por_tema_no_rompe_el_conteo_por_idioma(self):
+        """Filtrar por una materia cambia el conteo por idioma, no lo rompe."""
+        self._registrar_por_idioma()
+        respuesta = self.cliente.get("/api/estadisticas?dias=0&tema=Ciencias naturales")
+        por_idioma = {
+            fila["idioma"]: fila["cantidad"] for fila in respuesta.json["por_idioma"]
+        }
+        self.assertEqual(por_idioma, {"Quechua": 1, "Español": 1})
+
+    def _registrar_por_idioma(self):
+        """Registra los datos con variedad de idioma (para estos tests)."""
+        for fecha, pregunta, tema, idioma in DATOS_POR_IDIOMA:
+            self.repositorio.registrar(
+                {
+                    "fecha": fecha,
+                    "pregunta": pregunta,
+                    "pregunta_normalizada": pregunta,
+                    "respuesta": "respuesta",
+                    "origen_respuesta": "llm",
+                    "tema": tema,
+                    "idioma": idioma,
+                    "estado": "Respondida",
+                    "ms_total": 1000,
+                }
+            )
+        self.sesion.commit()
 
 
 if __name__ == "__main__":

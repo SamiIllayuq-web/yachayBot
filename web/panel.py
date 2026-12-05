@@ -45,6 +45,10 @@ def obtener_estadisticas(dias=30, tema="Todos") -> dict:
         repositorio = RepositorioInteracciones(sesion)
         resumen = repositorio.resumen(tema=tema, desde=desde, hasta=hasta)
         por_tema = repositorio.conteo_por_tema(tema=tema, desde=desde, hasta=hasta)
+        por_idioma = repositorio.conteo_por_idioma(tema=tema, desde=desde, hasta=hasta)
+        por_tema_idioma = repositorio.conteo_por_tema_e_idioma(
+            tema=tema, desde=desde, hasta=hasta
+        )
         por_dia = repositorio.conteo_por_dia(tema=tema, desde=desde, hasta=hasta)
         frecuentes = repositorio.preguntas_frecuentes(
             tema=tema, desde=desde, hasta=hasta
@@ -69,6 +73,24 @@ def obtener_estadisticas(dias=30, tema="Todos") -> dict:
                 "ancho": round(fila["cantidad"] * 100 / max_tema, 1),
             }
             for fila in por_tema
+        ],
+        # KPI 1: cuantas preguntas se hicieron en cada idioma.
+        "por_idioma": [
+            {
+                "idioma": fila["idioma"],
+                "cantidad": fila["cantidad"],
+                "porcentaje": round(fila["cantidad"] * 100 / total, 1) if total else 0,
+            }
+            for fila in por_idioma
+        ],
+        # KPI 2: de cada tema, el desglose por idioma.
+        "por_tema_idioma": [
+            {
+                "tema": fila["tema"],
+                "cantidad": fila["cantidad"],
+                "por_idioma": fila["por_idioma"],
+            }
+            for fila in por_tema_idioma
         ],
         "frecuentes": frecuentes,
         "recientes": recientes,
@@ -152,6 +174,8 @@ def crear_panel(key_loader=None):
                 "porcentaje_exito": datos["porcentaje_exito"],
                 "promedio_s": datos["promedio_s"],
                 "por_tema": datos["por_tema"],
+                "por_idioma": datos["por_idioma"],
+                "por_tema_idioma": datos["por_tema_idioma"],
                 "preguntas_frecuentes": datos["frecuentes"],
                 "por_dia": datos["por_dia"],
             }

@@ -96,6 +96,17 @@
       font-weight: 700;
       white-space: nowrap;
     }
+    .etiqueta-idioma {
+      display: inline-block;
+      padding: 3px 9px;
+      margin: 2px 4px 2px 0;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      background: #ecfeff;
+      color: #0e7490;
+      white-space: nowrap;
+    }
     .correcto { color: var(--verde); background: #dcfce7; }
     .advertencia { color: var(--ambar); background: #fef3c7; }
     .error { color: var(--rojo); background: #fee2e2; }
@@ -168,6 +179,63 @@
       <article class="tarjeta"><span>Incidencias detectadas</span><strong>{{ datos.incidencias }}</strong></article>
       <article class="tarjeta"><span>Tiempo promedio</span><strong>{{ datos.promedio_s }} s</strong></article>
     </section>
+
+    {% if datos.por_idioma %}
+    <section class="panel">
+      <h2>Preguntas en quechua</h2>
+      <p class="nota">
+        De {{ datos.total }} preguntas registradas, estas llegaron en cada idioma.
+        El quechua es la lengua de la aula: si el porcentaje baja, el robot
+        esta perdiendo a los estudiantes que mas lo necesitan.
+      </p>
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr><th>Idioma</th><th>Preguntas</th><th>% del total</th></tr>
+          </thead>
+          <tbody>
+            {% for item in datos.por_idioma %}
+              <tr>
+                <td>{{ item.idioma }}</td>
+                <td>{{ item.cantidad }}</td>
+                <td>{{ item.porcentaje }}%</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if datos.por_tema_idioma %}
+    <section class="panel">
+      <h2>Idioma por materia</h2>
+      <p class="nota">
+        De las preguntas de cada materia, cuantas fueron en quechua. Sirve para
+        ver en que areas el robot necesita entender mejor el quechua.
+      </p>
+      <div class="tabla-contenedor">
+        <table>
+          <thead>
+            <tr><th>Materia</th><th>Total</th><th>Por idioma</th></tr>
+          </thead>
+          <tbody>
+            {% for item in datos.por_tema_idioma %}
+              <tr>
+                <td>{{ item.tema }}</td>
+                <td>{{ item.cantidad }}</td>
+                <td>
+                  {% for idioma, cantidad in item.por_idioma.items() %}
+                    <span class="etiqueta-idioma">{{ idioma }}: {{ cantidad }}</span>
+                  {% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
 
     {% if datos.filtro_oculta_datos %}
     <section class="panel aviso-vacio">

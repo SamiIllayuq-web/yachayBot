@@ -147,6 +147,53 @@ class RepositorioInteracciones:
         ).all()
         return [{"tema": f.tema, "cantidad": f.cantidad} for f in filas]
 
+    def conteo_por_idioma(self, tema=None, desde=None, hasta=None) -> list:
+        """Frecuencia por idioma, de mayor a menor.
+
+        Es el KPI que pide el docente: de tantas preguntas, cuantas
+        llegaron en quechua. El campo `idioma` ya se guardaba desde la v1,
+        pero no se agregaba en ningun indicador.
+        """
+        condiciones = self._condiciones(tema, desde, hasta)
+        filas = self.sesion.execute(
+            select(Interaccion.idioma, func.count(Interaccion.id).label("cantidad"))
+            .where(*condiciones)
+            .group_by(Interaccion.idioma)
+            .order_by(func.count(Interaccion.id).desc(), Interaccion.idioma)
+        ).all()
+        return [{"idioma": f.idioma, "cantidad": f.cantidad} for f in filas]
+
+    def conteo_por_tema_e_idioma(self, tema=None, desde=None, hasta=None) -> list:
+        """Cruce: de cada tema, cuantas preguntas en cada idioma.
+
+        Es el segundo KPI: de tantas preguntas de una materia, cuantas
+        fueron en quechua y cuantas en espanol.
+        """
+        condiciones = self._condiciones(tema, desde, hasta)
+        filas = self.sesion.execute(
+            select(
+                Interaccion.tema,
+                Interaccion.idioma,
+                func.count(Interaccion.id).label("cantidad"),
+            )
+            .where(*condiciones)
+            .group_by(Interaccion.tema, Interaccion.idioma)
+            .order_by(
+                func.count(Interaccion.id).desc(),
+                Interaccion.tema,
+                Interaccion.idioma,
+            )
+        ).all()
+
+        por_tema: dict[str, dict] = {}
+        for fila in filas:
+            entrada = por_tema.setdefault(
+                fila.tema, {"tema": fila.tema, "cantidad": 0, "por_idioma": {}}
+            )
+            entrada["cantidad"] += fila.cantidad
+            entrada["por_idioma"][fila.idioma] = fila.cantidad
+        return list(por_tema.values())
+
     def conteo_por_dia(self, tema=None, desde=None, hasta=None) -> list:
         """Frecuencia por dia (fecha sin hora), del dia mas reciente al mas antiguo."""
         condiciones = self._condiciones(tema, desde, hasta)
