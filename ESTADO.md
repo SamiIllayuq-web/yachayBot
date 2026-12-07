@@ -242,6 +242,62 @@ describe: el modelo copia contexto al slot equivocado.
    es lo que mide la variante D. Hoy el agente con Ollama devuelve
    `sin_citas` con la forma actual del contenido. **Decisión de Giordan.**
 
+### Corrección: el "100 % de TF-IDF" NO era con preguntas reales
+
+En la sesión del 07-dic se afirmó que "TF-IDF le gana a los embeddings en
+este corpus (100 %)". **Era una lectura equivocada.** El 100 % corresponde
+a una prueba donde la consulta **es un fragmento del propio corpus**
+(`medir_embeddings_quechua.py:181` usa `fragmentos[indices_de_esta[1]]`):
+buscar una copia con coincidencia de 3-5 letras es trivial y no dice nada del
+uso real.
+
+La prueba con **preguntas reales de niños** (`:228`, `PREGUNTAS_BASE` de
+`robot/frases_quechua.py`) solo se corrió con embeddings: 4/16 = 25 %.
+**TF-IDF nunca se midió con preguntas reales.**
+
+**Lo que sí es sólido:** embeddings con copia del corpus 33/33; TF-IDF con
+copia del corpus 33/33; embeddings con preguntas reales 25 %. No hay ningún
+recuperador validado con preguntas reales. Está en el plan
+(`docs/PLAN_PROXIMA_SESION.md` §3) como medición pendiente.
+
+**Sobre TF-IDF y el quechua:** está configurado con `analyzer="char_wb",
+ngram_range=(3,5)` (`conocimiento/nucleo.py:400-401`), o sea compara
+**secuencias de 3 a 5 letras**, no palabras. La flexión quechua
+(`qillqana` / `qillqasqa` / `qillqaq`) comparte raíces, así que deja de ser
+un problema. No necesita GPU ni modelo descargado. Es candidato, **no
+ganador**: falta medirlo.
+
+### Decisiones de Giordan (2026-12-07) — no re-litigar
+
+1. **El agente docente SÍ se usa en la sustentación** → el 502 `sin_citas`
+   es **bloqueante** y es la primera rebanada del plan.
+2. **El robot debe escuchar, entender y responder en quechua** → medido: ni
+   el 3b ni el 7b escriben quechua, y no hay STT quechua libre en local. El
+   plan separa el camino barato (ampliar las frases cerradas por audio) del
+   caro (Whisper afinado, bloqueado por falta de hablante).
+3. **El RAG quechua SÍ entra** → primero se mide si el recuperador sirve,
+   después se alimenta con corpus de primaria.
+4. **Los niños son de primaria** → el corpus actual es de **secundaria**.
+5. **Mejorar iterativamente:** cada rebanada deja un número y el siguiente
+   paso se decide con ese número.
+
+### Plan de la próxima sesión
+
+`docs/PLAN_PROXIMA_SESION.md` — 4 rebanadas con dependencias, criterio de
+terminado y coste. Resumen del orden:
+
+1. **El agente cita** (bloqueante, barato): añadir `referencia: "[ID n]"` a
+   `muestra()`. Criterio: HTTP 200 con citas válidas en 3 de 3.
+2. **TF-IDF con preguntas reales** (medición, barato): decide si el RAG es
+   viable. Son unas 15 líneas.
+3. **El oído quechua** — camino A (ampliar frases cerradas por audio, seguro
+   para la demo) vs camino B (Whisper afinado, bloqueado por falta de
+   hablante). **La elección es de Giordan.**
+4. **Corpus de primaria** (depende de 2): el material de primaria está en el
+   mismo índice EIB del que se bajó el de secundaria.
+
+Las rebanadas 1, 2 y 3A son independientes.
+
 ### Lo que YA se cerró en esta tanda
 
 - **BUG A** (`4419419`): `VOZ_CARGADA_QUECHUA` inicializada + 4 tests.
