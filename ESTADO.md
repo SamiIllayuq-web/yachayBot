@@ -125,26 +125,104 @@ por separado, pero el cable de `/talk` y `/api/agente` al RAG no está
 tendido.** Los 4 scripts WIP del commit `074716f` son precisamente los que
 miden si ese cable puede tenderse.
 
-### Sobre reemplazar el 7b
+### Sobre reemplazar el 7b → MEDIDO: quedarse con el 3b
 
-Los dos siguen instalados (`qwen2.5:7b` 4,7 GB, `qwen2.5:3b` 1,9 GB). Con
-la GPU ya libre, la medición del §0i (7b = mejor texto en español, **misma
-degeneración en quechua**) es la que decide. **Antes de cambiar de modelo
-hay que ejecutar la batería del commit `0eb2537`**, que es exactamente lo
-que quedó sin correr. No se decide a ojo.
+Los dos siguen instalados (`qwen2.5:7b` 4,7 GB, `qwen2.5:3b` 1,9 GB). La
+batería del commit `0eb2537` **ya se ejecutó** (07-dic, GPU libre):
+
+| | 3b | 7b |
+|---|---|---|
+| Español (agente) | 5,5-7,5 s · 15-20 tok/s | 20 s · 9 tok/s |
+| Español (matemática) | **correcto**, paso a paso | correcto, más verboso |
+| **Quechua (robot)** | ❌ mezcla hausa/árabe | ❌ **igual de roto**, y con REPETICIÓN |
+| **Quechua (matemática)** | ❌ responde en inglés: "I don't understand the language" | ❌ hausa + repetición |
+
+**Los dos fallan en quechua y el 7b es 2-4× más lento.** El 7b NO mejora
+la comprensión del quechua: lo que hace es producir más texto roto. La
+decisión de §0i se confirma con la GPU ya funcionando: **seguir con el
+3b**.
+
+### ❌ El RAG quechua NO funciona con embeddings (medido)
+
+Los 4 scripts del commit `074716f` se ejecutaron el 07-dic. Resultado
+contundente:
+
+| Medición | Embeddings | TF-IDF |
+|---|---|---|
+| Intra-quechua, consultas del corpus (96 fragmentos) | top1 33 | **top1 33 (100 %)** |
+| **Consultas reales de niños** (16 evaluables) | **top1 4 (25 %)** | — |
+| RAG por LECTURA (237 fragmentos, tolerancia ±1 página) | **top1 28 %**, top3 49 | — |
+| Cross quechua↔español | media 0,344 · mín 0,188 | control es-es 0,814 |
+
+**Lectura:** los embeddings recuperan bien cuando la consulta es un
+fragmento del propio corpus, y **fallan con preguntas reales de niños**
+(25 %). TF-IDF le gana en este corpus. La conclusión del script es
+explícita: *"La recuperacion quechua NO funciona: hace falta la capa de
+traduccion antes de recuperar (el Plan B)"*.
+
+**Consecuencia para el plan:** la Fase A (ningún modelo alinea quechua) se
+extiende: tampoco funciona quechua contra quechua con preguntas reales. El
+RAG quechua **no es viable hoy** con el modelo de embeddings actual
+(`paraphrase-multilingual-MiniLM-L12-v2`). Tender el cable del RAG a
+`/talk` y `/api/agente` **no serviría de nada** mientras el recuperador
+acierte el 25 % de las preguntas.
+
+### Limpieza del corpus: las reglas medidas NO limpian
+
+`medir_limpieza_quechua.py` (40 de 190 páginas): el texto crudo da 8,62
+marcas de quechua por 100 palabras, y las tres reglas de limpieza la suben
+a 9,11-9,33. **Los ejemplos del propio script muestran que el ruido NO se
+quita:** `'huq ar iy'` aparece igual en las cuatro variantes. La mejora de
+la cifra es marginal y el defecto sigue ahí.
+
+`comparar_extraccion_minedu.py`: los tres modos de `pdftotext` dan
+6,35-6,66 marcas/100 palabras; el modo por defecto empata con `-layout`
+(6,66) y `-raw` es peor (6,35). **Ninguno extrae limpio.** El ruido de
+tracking ("huq ar iy") es del diseño del PDF, no del modo de extracción:
+reextraer no lo arregla.
+
+### El agente local: el 502 `sin_citas` está diagnosticado
+
+`diagnostico_citas_locales.py` (3b, 30 filas, muestra de 5): el modelo **sí**
+llama a la herramienta y **sí** cita (`[ID 191]`, `[ID 190]`, …, 5 citas).
+Ojo con la lectura del script: su mensaje final dice "El modelo NO llamo a
+la herramienta" porque cuenta `llamadas` de una variable que no se llena en
+esa rama — **el diagnóstico impreso contradice su propia traza**. Lo que
+manda es la traza: 1 `tool_call` en la ronda 1, 5 citas en la ronda 2.
+
+**Hallazgo colateral:** el modelo **inventa argumentos** para la herramienta
+(`resumir_historial({})`, que es parameterless). Es el defecto que la skill
+describe: el modelo copia contexto al slot equivocado. La causa probable es
+que la muestra real ahora contiene las 5 filas basura "(sin
+transcripcion)" — el agente las resume como si fueran consultas reales.
 
 ### Próximos pasos, en orden
 
-1. **BUG A** (1 línea + test): sin esto, ninguna respuesta en quechua sale
-   por la ruta rápida y el log se llena de `NameError`.
-2. **BUG B**: arrancar con `YACHAYBOT_STT_PROVIDER=local` y verificar por
-   qué el log del 12-06 dice "sin whisper". Sin esto el robot sigue mudo.
-3. **Limpiar las 5 filas** de producción (espera la orden de Giordan).
-4. **Ejecutar los 7 scripts WIP** y escribir sus resultados aquí. Es lo que
-   desbloquea tanto el RAG como la decisión del 7b.
-5. **Tender el cable del RAG** a `/talk` y `/api/agente` — solo después de
-   que (4) diga si el RAG quechua contra quechua funciona, y solo si
-   Giordan lo pide: hoy nadie lo consume fuera del panel.
+1. **Arranque local sin variables** — HECHO (`6f67926`): `MOTOR_STT=local`,
+   `PROVEEDOR_AGENTE=ollama`. Ciclo verificado sin ninguna variable de
+   entorno: transcripción local, `/talk` HTTP 200 con 108 482 bytes.
+2. **Limpiar las 5 filas** de producción (187-191): **siguen ahí**, esperando
+   la orden de Giordan. Además de ensuciar el conteo, **contaminan al
+   agente**: el 3b las resume como si fueran preguntas de niños.
+3. **El RAG quechua no es viable hoy** (25 % con preguntas reales). Antes de
+   tender ningún cable hay que decidir: (a) traducir antes de recuperar
+   (Plan B), o (b) usar TF-IDF, que gana en este corpus, o (c) dejarlo
+   fuera del robot. **Es decisión de Giordan.**
+4. **El 7b queda descartado** para quechua: medido, no mejora y es 2-4×
+   más lento.
+5. `medir_citas_3b.py` (4 variantes × N muestras contra el 3b) no cabía en
+   el tiempo de la sesión: lanzado en segundo plano, salida en
+   `/tmp/citas_3b.txt`. Sirve para decidir si se puede hacer que el 3b cite
+   de forma fiable.
+
+### Lo que YA se cerró en esta tanda
+
+- **BUG A** (`4419419`): `VOZ_CARGADA_QUECHUA` inicializada + 4 tests.
+- **BUG B** (`6f67926`): el robot ya no depende de la cuota de MiniMax. Los
+  defaults son locales, sin variable de entorno.
+- **Los 7 scripts WIP** (`0eb2537`, `074716f`) ejecutados y con resultados
+  arriba. Seis terminaron; `medir_citas_3b.py` quedó corriendo en segundo
+  plano (`/tmp/citas_3b.txt`).
 
 ---
 
