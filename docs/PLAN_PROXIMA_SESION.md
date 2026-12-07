@@ -22,6 +22,32 @@
 | 3 | **El RAG quechua SÍ entra** | La rebanada 2 mide si el recuperador sirve; la 4 lo alimenta. |
 | 4 | **Los niños son de primaria** | El corpus actual es de **secundaria**: hay que conseguir material de primaria. |
 | 5 | **Mejorar iterativamente, no de golpe** | Cada rebanada deja un número medido; el siguiente paso se decide con ese número. |
+| 6 | **Giordan habla quechua chanka** | Desbloquea el camino B: el audio real lo aporta él (§4.1). |
+| 7 | **Se instalará `transformers`** | Es lo que hace falta para afinar Whisper y para convertir un fine-tune a CTranslate2 (§4.2). |
+
+### 4.2 `transformers`: qué es y para qué sirve
+
+Es la librería de HuggingFace que da acceso a los modelos de lenguaje
+modernos **con sus pesos y su código de entrenamiento**, no solo a
+inferencia. Lo que aporta aquí, en orden de para qué se usa:
+
+1. **Cargar un Whisper ya afinado en quechua** desde HuggingFace. Los
+   fine-tunes existentes están en formato Transformers (`model.safetensors`);
+   `faster-whisper` busca `model.bin` en formato CTranslate2 y por eso hoy
+   falla con `RuntimeError`.
+2. **Afinar Whisper con las grabaciones de Giordan** (camino B): `transformers`
+   trae el bucle de entrenamiento y el optimizador. Sin ella no se puede
+   entrenar, solo inferir.
+3. **Convertir el resultado a CTranslate2**, que es el formato que
+   `faster-whisper` usa para ser rápido en CPU.
+
+**Lo que NO hace:** no mejora el quechua por sí sola. Es la herramienta; el
+quechua lo pone el audio de Giordan y el corpus de primaria. Instalarla sin
+tener el audio no cambia ningún número.
+
+**Pendiente al empezar:** instalarla en el `.venv` y comprobar que no rompe
+la suite (297/297). Es una dependencia pesada; medir el tiempo de instalación
+y el tamaño en disco antes de darla por hecha.
 
 ---
 
@@ -124,6 +150,9 @@ no, ninguna de las dos opciones locales sirve y hay que ir a la rebanada 4.
 
 ## 4. Rebanada 3 — El oído quechua del robot (la más cara)
 
+> **Giordan habla quechua chanka** (2026-12-07). Eso desbloquea el camino B:
+> el audio real que faltaba para entrenar y medir **lo aporta él**. Ver §4.1.
+
 **Lo que hay hoy:** el robot reconoce **10 frases cerradas por AUDIO** (DTW
 sobre la envolvente de energía), no por texto. Medido: **10/10** con la
 misma voz y 5 degradaciones; **7/10** con otro timbre.
@@ -138,7 +167,7 @@ sus 100 idiomas. Medido con la voz quechua de Piper:
 ```
 
 **Lo que la sustentación necesita decidir.** Aquí hay un conflicto real
-entre dos cosas que pediste, y hay que nombrarlo:
+entre dos cosas que pidió Giordan, y hay que nombrarlo:
 
 - El robot debe **responder en quechua** → necesita un LLM que escriba
   quechua. **Medido: ni el 3b ni el 7b lo hacen** (hausa mezclado,
@@ -157,21 +186,54 @@ simple. El robot "entiende" lo que reconoce. Se puede mostrar en la
 sustentación con 10/10 medido. **Riesgo: un niño que se salga del guion no
 obtiene respuesta.**
 
-**B) Whisper afinado en quechua chanka (caro, y bloqueado).** Requiere:
-`transformers` (NO instalado), conversión a CTranslate2, y —lo más
-importante— **audio quechua real grabado por un hablante** para entrenar y
-para medir WER. Sin hablante no hay forma de saber si mejoró: se estaría
-midiendo contra audio sintético de Piper, que es lo mismo que produce el
-robot. **No es viable antes de la sustentación.**
+**B) Whisper afinado en quechua chanka (caro).** Requiere `transformers`
+(no instalado), conversión a CTranslate2, y audio quechua real. **El audio
+ya no es el bloqueo: lo aporta Giordan (§4.1).** Lo que sigue siendo caro es
+el tiempo: grabar, afinar, convertir y medir WER no cabe en una sesión.
 
-**Recomendación:** A para la sustentación, dejando B como trabajo posterior.
-Y una pregunta abierta que hay que responder: **¿hay un hablante de quechua
-que pueda grabar?** Si no lo hay, B no se puede medir nunca, por mucho
-tiempo que se le dedique.
+**Recomendación:** A para la sustentación, B como trabajo posterior. Los dos
+son compatibles: A es el plan de la demo y B mejora el producto después.
+
+### 4.1 Lo que se necesita de Giordan (él habla quechua chanka)
+
+Es lo único que falta para el camino B, y **no se puede producir sin él**: el
+audio sintético de Piper no sirve para medir, porque es el mismo audio que
+produce el robot (se estaría midiendo contra sí mismo).
+
+**Grabaciones — de la voz de él, no de los niños:**
+
+| Qué | Cuánto | Por qué |
+|---|---|---|
+| Frases de primaria en chanka | 60-100 frases | Un fine-tune necesita volumen; con 10 no aprende |
+| Cada frase | 3-4 segundos | Que quepa la frase completa con margen |
+| Silencio al inicio y al final | ~0,5 s | El reconocedor ya lidia con silencio inicial, pero ayuda |
+| Formato | lo que dé el celular | `ffmpeg` está instalado y convierte a 16 kHz mono |
+
+**De dónde sacar las frases:** las 20 de `PREGUNTAS_BASE`
+(`robot/frases_quechua.py:59`) son de 2do de primaria y ya están validadas
+contra el corpus del MINEDU. **Giordan puede corregir las que estén mal
+escritas o sonar poco naturales** — eso es justo el valor de un hablante: el
+vocabulario del corpus es oficial, pero la frase puede no ser como la diría
+un niño de Tayacaja.
+
+**Videos de cursos de quechua chanka:** sirven como **material de consulta
+para el vocabulario**, y eso alimenta el corpus (rebanada 4). **No sirven como
+audio de entrenamiento**: es habla de adulto, con ritmo de clase y a veces con
+música de fondo, y el robot tiene que entender a un niño. Si un video trae
+subtítulos o transcripción en quechua, esa transcripción sí es útil para el
+corpus; el audio, no.
+
+**Lo que NO hace falta:** grabar a los niños (dato de menores, y además no
+hace falta para el fine-tune), ni pronunciar las frases en español.
 
 ---
 
 ## 5. Rebanada 4 — Corpus de primaria para el RAG
+
+> **Decidido (2026-12-07):** el corpus se amplía con material de
+> **primaria**. Giordan consigue los documentos; los videos de cursos de
+> quechua chanka sirven como consulta de vocabulario, y si traen
+> transcripción en quechua esa transcripción también alimenta el corpus.
 
 **El problema:** el corpus actual (`corpus_quechua_minedu.json`, 190 páginas,
 213 640 caracteres) es material de **secundaria** — los 5 Rimana descargados.
