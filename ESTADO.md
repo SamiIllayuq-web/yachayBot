@@ -201,9 +201,16 @@ transcripcion)" — el agente las resume como si fueran consultas reales.
 1. **Arranque local sin variables** — HECHO (`6f67926`): `MOTOR_STT=local`,
    `PROVEEDOR_AGENTE=ollama`. Ciclo verificado sin ninguna variable de
    entorno: transcripción local, `/talk` HTTP 200 con 108 482 bytes.
-2. **Limpiar las 5 filas** de producción (187-191): **siguen ahí**, esperando
-   la orden de Giordan. Además de ensuciar el conteo, **contaminan al
-   agente**: el 3b las resume como si fueran preguntas de niños.
+2. **Limpiar las 5 filas** de producción (187-191): **HECHO** el 07-dic.
+   Respaldo previo en `/tmp/yachaybot_antes_de_limpiar_5filas.sql`, y
+   **verificado restaurable** en una base temporal (30 filas antes de
+   borrar). `scripts/limpiar_demo.py --simular` confirmó que preservaba
+   159-183 y borraba 5; el borrado real dejó **25 filas: 20 quechua + 5
+   español, 0 en "Otros", 0 con "(sin transcripcion)"**. La base temporal
+   de verificación se borró después.
+   Era necesario además de por el conteo: **las 5 filas basura
+   contaminaban al agente** — el 3b las resumía como si fueran preguntas
+   de niños ("30 preguntas sin transcripción").
 3. **El RAG quechua no es viable hoy** (25 % con preguntas reales). Antes de
    tender ningún cable hay que decidir: (a) traducir antes de recuperar
    (Plan B), o (b) usar TF-IDF, que gana en este corpus, o (c) dejarlo
