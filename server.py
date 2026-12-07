@@ -955,6 +955,13 @@ def asegurar_voz(nombre):
 
 VOZ_PIPER = asegurar_voz(NOMBRE_VOZ)
 VOZ_CARGADA = None
+# La voz de quechua tiene su propio `.onnx.json` (con `espeak.voice` = `qu`),
+# asi que se guarda aparte. Esta global DEBE existir antes de que
+# `cargar_voz_en_memoria(quechua=True)` la lea: sin ella la primera sintesis
+# en quechua lanza `NameError`, y el `except` de `sintetizar()` lo atrapaba
+# poniendo `PIPER_LIB_OK = False` para siempre (toda la sesion en modo lento,
+# incluido espanol). Medido en `datos/servidor.log` del 12-06.
+VOZ_CARGADA_QUECHUA = None
 PIPER_LIB_OK = True
 
 
