@@ -26,17 +26,17 @@ class ProveedorPorDefecto(unittest.TestCase):
             modelo = ModeloHTTP(key="k")
         self.assertIn(modelo.provider, ("ollama", "groq", "minimax"))
 
-    def test_02_ollama_solo_es_el_defecto_si_esta_instalado(self):
-        """Ollama no esta instalado en esta maquina: no puede ser el
-        proveedor por defecto, porque el agente siempre fallaria."""
-        import shutil
+    def test_02_ollama_es_el_defecto_aunque_no_este_en_el_path(self):
+        """El default es `ollama` siempre: no depende de `shutil.which`.
 
-        if shutil.which("ollama"):
-            self.skipTest("Ollama esta instalado: el default puede ser ollama")
-
+        Decision de Giordan (2026-12-07): el sistema es local por defecto. Si
+        Ollama no responde, el agente da un error explicito
+        (`modelo_no_disponible`) en vez de caer a la nube en silencio: caer
+        sin avisar es lo que dejo al robot mudo el 12-06.
+        """
         with patch.dict(os.environ, {}, clear=True):
             modelo = ModeloHTTP(key="k")
-        self.assertNotEqual(modelo.provider, "ollama")
+        self.assertEqual(modelo.provider, "ollama")
 
     def test_03_se_puede_forzar_cualquier_proveedor(self):
         for proveedor in ("ollama", "groq", "minimax"):
@@ -126,18 +126,19 @@ class ProveedorDeLaRutaWeb(unittest.TestCase):
             "la ruta web no usa la resolucion comun de proveedor",
         )
 
-    def test_02_el_proveedor_se_resuelve_como_en_el_resto(self):
-        """Sin variable de entorno y sin Ollama, debe resolverse MiniMax."""
-        import shutil
+    def test_02_el_sistema_es_local_por_defecto(self):
+        """Sin variable de entorno, el agente usa Ollama.
 
+        Decision de Giordan (2026-12-07): la nube es opcion explicita, no un
+        default. Antes este test exigia que Ollama NO fuera el default
+        ("la maquina de desarrollo no tiene Ollama instalado"); hoy Ollama
+        esta instalado y es la ruta del robot sin internet.
+        """
         from web.agente import ModeloHTTP
-
-        if shutil.which("ollama"):
-            self.skipTest("Ollama esta instalado: el default puede ser ollama")
 
         with patch.dict(os.environ, {}, clear=True):
             modelo = ModeloHTTP(key="k")
-        self.assertNotEqual(modelo.provider, "ollama")
+        self.assertEqual(modelo.provider, "ollama")
 
 
 class MensajeDeLaHerramienta(unittest.TestCase):

@@ -36,23 +36,29 @@ class TestProveedorDeTextoDelRobot(unittest.TestCase):
         self.assertIn("groq", self.server.MODELOS_POR_PROVEEDOR)
         self.assertIn("minimax", self.server.MODELOS_POR_PROVEEDOR)
 
-    def test_sin_clave_de_groq_el_robot_usa_minimax(self):
-        """Sin clave de Groq, `pensar` debe caer a MiniMax."""
+    def test_sin_clave_de_groq_el_robot_usa_ollama(self):
+        """Sin clave de Groq, `pensar` usa Ollama (local por defecto).
+
+        Decision de Giordan (2026-12-07): la nube es opcion explicita
+        (`YACHAYBOT_TEXTO_PROVIDER`), no un default. Antes este test exigia
+        que cayera a MiniMax; eso dejo al robot mudo el 12-06 con un 402.
+        """
         claves = {
             "groq": "",
             "minimax": "clave-de-prueba",
+            "ollama": True,
         }
         modelo = self.server.modelo_texto_disponible(claves)
-        self.assertEqual(modelo, "minimax")
+        self.assertEqual(modelo, "ollama")
 
-    def test_con_clave_de_groq_el_robot_usa_groq(self):
-        """Groq tiene prioridad: es el proveedor por defecto."""
-        claves = {"groq": "clave-de-prueba", "minimax": "clave-de-prueba"}
-        self.assertEqual(self.server.modelo_texto_disponible(claves), "groq")
+    def test_con_clave_de_groq_el_robot_usa_ollama(self):
+        """La clave de Groq no devuelve la nube: manda el local."""
+        claves = {"groq": "clave-de-prueba", "minimax": "clave-de-prueba", "ollama": True}
+        self.assertEqual(self.server.modelo_texto_disponible(claves), "ollama")
 
-    def test_sin_ninguna_clave_no_hay_modelo(self):
-        """Sin ninguna clave no hay modelo: el error debe ser explicito."""
-        claves = {"groq": "", "minimax": ""}
+    def test_sin_ollama_no_hay_modelo(self):
+        """Sin Ollama NO se cae a la nube: el error debe ser explicito."""
+        claves = {"groq": "clave", "minimax": "clave", "ollama": False}
         self.assertIsNone(self.server.modelo_texto_disponible(claves))
 
 

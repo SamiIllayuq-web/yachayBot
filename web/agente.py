@@ -275,24 +275,21 @@ class ModeloHTTP:
     def _proveedor_por_defecto(cls) -> str:
         """Elige el proveedor cuando el entorno no dice cual usar.
 
-        La maquina de desarrollo no tiene Ollama instalado, asi que usarlo
-        como defecto haria fallar siempre al agente. La prioridad es:
-        lo que diga el entorno, luego Groq si hay clave, luego MiniMax si
-        hay clave, y Ollama solo si esta instalado.
+        El sistema es LOCAL por defecto (decision de Giordan, 2026-12-07):
+        sin `YACHAYBOT_AGENT_PROVIDER`, el agente usa Ollama, aunque haya
+        claves de Groq o MiniMax en el entorno o en `clave.txt`. Tener clave
+        ya no implica usarla.
+
+        Por que: la nube es una opcion explicita, no un default. Un agente
+        que cae a la nube en silencio cuando Ollama no responde gasta cuota
+        sin que nadie lo note.
+
+        Para volver a la nube: `YACHAYBOT_AGENT_PROVIDER=minimax` (o `groq`).
         """
         configurado = os.environ.get("YACHAYBOT_AGENT_PROVIDER", "").strip().lower()
         if configurado:
             return configurado
-        if os.environ.get("GROQ_API_KEY", "").strip():
-            return "groq"
-        if os.environ.get("MINIMAX_API_KEY", "").strip():
-            return "minimax"
-        if cls._ollama_instalado():
-            return "ollama"
-        # Sin ninguna clave ni Ollama: Groq y MiniMax son los que el
-        # proyecto puede usar; se elige MiniMax porque su clave se puede
-        # dejar en clave.txt con el formato "proveedor=clave".
-        return "minimax"
+        return "ollama"
 
     def __init__(self, provider=None, model=None, key="", base=None, timeout=60):
         self.provider = provider or self._proveedor_por_defecto()

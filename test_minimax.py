@@ -189,8 +189,13 @@ class TranscripcionMinimax(unittest.TestCase):
         self.server = server
 
     def test_01_el_motor_stt_es_configurable(self):
-        """El motor de transcripcion se elige por variable de entorno."""
-        self.assertIn(self.server.MOTOR_STT, ("groq", "minimax"))
+        """El motor de transcripcion se elige por variable de entorno.
+
+        El default es `local` (faster-whisper) desde el 2026-12-07: la nube
+        es opcion explicita, no un default. Aqui se comprueba que la rama de
+        MiniMax sigue admitida, no que sea el default.
+        """
+        self.assertIn(self.server.MOTOR_STT, ("local", "groq", "minimax"))
 
     def test_02_minimax_usa_el_modelo_asr_1_0(self):
         self.assertEqual(self.server.MODELO_STT_MINIMAX, "asr-1.0")

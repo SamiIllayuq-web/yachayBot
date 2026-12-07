@@ -140,16 +140,16 @@ MODELO_STT_MINIMAX = "asr-1.0"
 # "local" es faster-whisper en la propia maquina: NO necesita internet ni
 # clave. Es el motor que hace que el robot funcione sin conexion.
 #
-# Si no se dice nada, se elige el que tenga clave: antes el default era
-# "groq" y, sin clave de Groq, /talk devolvia 401 y el robot se quedaba
-# mudo (audio de 0 bytes). Ahora gana el que tenga clave; y sin ninguna
-# clave, se queda el de Groq para que el error sea el del contrato.
+# Si no se dice nada, el motor es `local` (faster-whisper). La nube es una
+# OPCION explicita, no un default: el 12-06 el robot se quedo mudo porque
+# habia clave de MiniMax y el default mandaba la pregunta a MiniMax, que
+# devolvia 402 Payment Required. El wake word (local) despertaba y la
+# pregunta (remota) no respondia: el robot oia el nombre y callaba.
 #
-# El orden NO es fijo: la variable de entorno manda. Para trabajar sin
-# internet: `YACHAYBOT_STT_PROVIDER=local`.
+# Para volver a la nube: `YACHAYBOT_STT_PROVIDER=minimax` (o `groq`).
 MOTOR_STT = os.environ.get("YACHAYBOT_STT_PROVIDER", "").strip().lower()
 if MOTOR_STT not in ("groq", "minimax", "local"):
-    MOTOR_STT = "minimax" if MINIMAX_API_KEY and not GROQ_API_KEY else "groq"
+    MOTOR_STT = "local"
 
 # Groq retiro llama-3.3-70b-versatile para las capas gratuita y developer el
 # 16/08/2026. Se permite forzar otro modelo con GROQ_LLM_MODEL, pero por defecto
@@ -321,20 +321,25 @@ MODELOS_POR_PROVEEDOR = {
 def modelo_texto_disponible(claves: dict) -> str:
     """Dice con que proveedor puede hablar el robot.
 
-    Groq tiene prioridad (es el proveedor por defecto y el mas rapido).
-    Si no hay clave de Groq, se cae a MiniMax. Si no hay ninguna de las dos,
-    se cae a Ollama, que es LOCAL: no necesita clave ni internet. Si
-    tampoco esta, se devuelve None y quien llama da el error
-    `modelo_no_disponible`.
+    El sistema es LOCAL por defecto (decision de Giordan, 2026-12-07): si
+    Ollama esta levantado, habla Ollama, aunque haya claves de Groq o
+    MiniMax en el entorno o en `clave.txt`. Tener clave ya no implica
+    usarla.
+
+    Por que: el 12-06 el robot se quedo mudo porque habia clave de MiniMax
+    y el default mandaba la pregunta a MiniMax, que devolvia 402 Payment
+    Required. La nube es una OPCION explicita
+    (`YACHAYBOT_TEXTO_PROVIDER=minimax`), no un default.
+
+    Si Ollama no responde se devuelve None y quien llama da el error
+    `modelo_no_disponible`: NO se cae a la nube en silencio, porque eso es
+    lo que dejo al robot mudo sin que nadie lo notara.
 
     `claves` se recibe como parametro (no se lee del entorno) para que la
     decision sea testeable sin tocar las variables del proceso. La clave
     `ollama` no es una clave: vale `True` cuando el servicio local esta
     levantado.
     """
-    for proveedor in ("groq", "minimax"):
-        if (claves.get(proveedor) or "").strip():
-            return proveedor
     if claves.get("ollama"):
         return "ollama"
     return None

@@ -5,8 +5,10 @@ exigen clave. Con Ollama el robot puede responder sin internet, que es la
 decision de la fase (100 % local).
 
 Lo que se verifica:
-1. `modelo_texto_disponible` resuelve Groq > MiniMax > Ollama, y el
-   default NO cambia: con clave de MiniMax sigue siendo MiniMax.
+1. `modelo_texto_disponible` resuelve Ollama PRIMERO: el sistema es local
+   por defecto (decision de Giordan, 2026-12-07) y tener clave de Groq o
+   MiniMax ya no implica usarla. La nube es opcion explicita
+   (`YACHAYBOT_TEXTO_PROVIDER`).
 2. La rama `ollama` habla con el endpoint NATIVO `/api/chat`, que es el
    UNICO que honra el bloque `options` (medido: el shim `/v1` lo ignora:
    con `num_predict: 5` genero 319 tokens).
@@ -36,19 +38,28 @@ class ResolucionDelProveedor(unittest.TestCase):
 
         self.server = server
 
-    def test_01_groq_tiene_prioridad_sobre_minimax(self):
+    def test_01_ollama_gana_aunque_haya_clave_de_groq(self):
+        """LOCAL por defecto: la clave de Groq no devuelve la nube.
+
+        El 12-06 el robot se quedo mudo porque habia clave de MiniMax y el
+        default mandaba la pregunta a la nube, que devolvia 402.
+        """
         claves = {"groq": "clave", "minimax": "clave", "ollama": True}
-        self.assertEqual(self.server.modelo_texto_disponible(claves), "groq")
-
-    def test_02_minimax_tiene_prioridad_sobre_ollama(self):
-        """El default sigue siendo MiniMax: no se cambia por abrir Ollama."""
-        claves = {"groq": "", "minimax": "clave", "ollama": True}
-        self.assertEqual(self.server.modelo_texto_disponible(claves), "minimax")
-
-    def test_03_ollama_es_el_ultimo_recurso(self):
-        """Sin ninguna clave, el unico que queda es el local."""
-        claves = {"groq": "", "minimax": "", "ollama": True}
         self.assertEqual(self.server.modelo_texto_disponible(claves), "ollama")
+
+    def test_02_ollama_gana_aunque_haya_clave_de_minimax(self):
+        """Con clave de MiniMax y Ollama levantado, manda el local."""
+        claves = {"groq": "", "minimax": "clave", "ollama": True}
+        self.assertEqual(self.server.modelo_texto_disponible(claves), "ollama")
+
+    def test_03_sin_ollama_no_hay_modelo(self):
+        """Sin Ollama NO se cae a la nube en silencio: se devuelve None.
+
+        Caer a la nube sin avisar es lo que dejo al robot mudo sin que nadie
+        lo notara.
+        """
+        claves = {"groq": "clave", "minimax": "clave", "ollama": False}
+        self.assertIsNone(self.server.modelo_texto_disponible(claves))
 
     def test_04_sin_nada_no_hay_modelo(self):
         claves = {"groq": "", "minimax": "", "ollama": False}
