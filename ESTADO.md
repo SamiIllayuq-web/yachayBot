@@ -181,7 +181,7 @@ la cifra es marginal y el defecto sigue ahí.
 tracking ("huq ar iy") es del diseño del PDF, no del modo de extracción:
 reextraer no lo arregla.
 
-### El agente local: el 502 `sin_citas` está diagnosticado
+### El agente local: el 502 `sin_citas` — MEDIDO, y la forma del contenido manda
 
 `diagnostico_citas_locales.py` (3b, 30 filas, muestra de 5): el modelo **sí**
 llama a la herramienta y **sí** cita (`[ID 191]`, `[ID 190]`, …, 5 citas).
@@ -190,11 +190,31 @@ la herramienta" porque cuenta `llamadas` de una variable que no se llena en
 esa rama — **el diagnóstico impreso contradice su propia traza**. Lo que
 manda es la traza: 1 `tool_call` en la ronda 1, 5 citas en la ronda 2.
 
+`medir_citas_3b.py` (3b, 6 variantes × 3 muestras, con la base ya limpia)
+aisla **la forma del contenido de la herramienta**:
+
+| Variante | Muestras con citas | Citas totales |
+|---|---|---|
+| A: la real (30 registros) | **0/3** | 0 |
+| B: sin el campo `fecha` | 1/3 | 30 |
+| C: solo 5 registros | **0/3** | 0 |
+| **D: IDs al principio de la línea** | **2/3** | **45** |
+| E: sin fecha + 8 registros + referencia | 2/3 | 28 |
+| F: sin fecha + 8 registros (id plano) | **0/3** | 0 |
+
+**Lectura:** el volumen NO es la causa (C falla con 5 registros y F con 8).
+Lo que hace citar es **poner la referencia `[ID n]` ya formateada delante
+del registro** (D, la mejor: 2/3 y 45 citas). Un `id` plano no basta
+(F: 0/3), aunque el modelo lo tenga delante.
+
+**Consecuencia:** si se quiere que el agente local cite, el contenido de la
+herramienta debe entregar la referencia ya escrita, no el id suelto. Es un
+cambio de una línea en la forma del contenido, no del prompt ni del
+contrato. **No se aplicó: es alcance nuevo y la decisión es de Giordan.**
+
 **Hallazgo colateral:** el modelo **inventa argumentos** para la herramienta
 (`resumir_historial({})`, que es parameterless). Es el defecto que la skill
-describe: el modelo copia contexto al slot equivocado. La causa probable es
-que la muestra real ahora contiene las 5 filas basura "(sin
-transcripcion)" — el agente las resume como si fueran consultas reales.
+describe: el modelo copia contexto al slot equivocado.
 
 ### Próximos pasos, en orden
 
@@ -217,10 +237,10 @@ transcripcion)" — el agente las resume como si fueran consultas reales.
    fuera del robot. **Es decisión de Giordan.**
 4. **El 7b queda descartado** para quechua: medido, no mejora y es 2-4×
    más lento.
-5. `medir_citas_3b.py` (4 variantes × N muestras contra el 3b) no cabía en
-   el tiempo de la sesión: lanzado en segundo plano, salida en
-   `/tmp/citas_3b.txt`. Sirve para decidir si se puede hacer que el 3b cite
-   de forma fiable.
+5. **Hacer que el agente local cite** (opcional, una línea): entregar la
+   referencia `[ID n]` ya formateada en el contenido de la herramienta, que
+   es lo que mide la variante D. Hoy el agente con Ollama devuelve
+   `sin_citas` con la forma actual del contenido. **Decisión de Giordan.**
 
 ### Lo que YA se cerró en esta tanda
 
