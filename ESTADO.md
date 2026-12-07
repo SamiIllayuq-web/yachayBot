@@ -7,7 +7,144 @@
 
 **Proyecto:** servidor de YACHAYBOT + firmware del robot
 **Carpeta de trabajo:** `/home/saminillayuq/Downloads/agentYachayBot`
-**Última actualización:** 2026-12-02 (8ª tanda — firmware sin secretos + base restaurada)
+**Última actualización:** 2026-12-07 (9ª tanda — lo que dejó la sesión que se apagó)
+
+> **Cómo retomar sin gastar tokens:** lee esta §0l, luego la skill
+> `ai-driven-development-workflow`, y **NO** releas `matt.txt` completo
+> (son ~25K tokens; el digest de las 18 reglas ya está en la skill
+> → `references/metodologia-matt.md`). Leer `matt.txt` antes que este
+> archivo gastó ~70 KB de contexto en la sesión del 07-dic para nada.
+
+---
+
+## 0l. ESTADO 2026-12-07: sesión interrumpida + dos bugs reales (9ª tanda)
+
+**Suite: 268/268 verdes** (medido 07-dic, 53,9 s). La §0k decía 263: hay
+5 tests nuevos sin documentar.
+
+### Lo que se commitó en esta tanda (WIP, a propósito)
+
+La sesión del 05-dic se apagó a las 01:48 con 7 scripts de medición sin
+commitear. **Lo no commiteado es lo único que se pierde**, así que se
+commitean etiquetados como WIP, separados por incremento:
+
+| Commit | Qué | Estado |
+|---|---|---|
+| `0eb2537` | Batería del modelo local: `medir_modelo_local.py`, `diagnostico_citas_locales.py`, `medir_citas_3b.py` | WIP: **nunca ejecutados**, resultados no escritos |
+| `074716f` | RAG quechua contra quechua: `medir_embeddings_quechua.py`, `medir_limpieza_quechua.py`, `comparar_extraccion_minedu.py`, `medir_rag_quechua.py` | WIP: **nunca ejecutados**, resultados no escritos |
+
+Los 7 compilan (`py_compile`) y **ninguno escribe en producción** (los que
+tocan el repositorio solo llaman `muestra()` / `conteo_por_tema()` /
+`resumen()`).
+
+### ⚠️ Los 4 scripts del 05-dic NO se ejecutaron: sus resultados se perdieron
+
+Su docstring explica el método, pero **la conclusión que buscaban no
+existe en ningún archivo**. No re-descubrirlos: ejecutarlos es el trabajo
+pendiente (R9 del kanban).
+
+### BUG A — `VOZ_CARGADA_QUECHUA` nunca se inicializa (`NameError`)
+
+**Mecanismo:** `server.py:957` define `VOZ_CARGADA = None`, pero
+`VOZ_CARGADA_QUECHUA` **no se inicializa en ninguna parte**. Se usa en
+`server.py:1038` (`global`), `:1041` (`if VOZ_CARGADA_QUECHUA is None`) y
+`:1044`. La primera síntesis **en quechua** lanza `NameError`.
+
+**Consecuencia medida en el log del 12-06:**
+`Piper en memoria fallo (name 'VOZ_CARGADA_QUECHUA' is not defined). Se
+usara el modo compatible.` → ese `except` (`:1166-1168`) pone
+`PIPER_LIB_OK = False` **de forma permanente**: a partir de ahí TODA
+síntesis (también en español) cae a `sintetizar_lento()`.
+
+**Fix:** una línea junto a `server.py:957`:
+`VOZ_CARGADA_QUECHUA = None`. Con TDD: el test debe sintetizar quechua
+**dos veces** y afirmar que la segunda no repite el `NameError`.
+
+### BUG B — el robot "despertaba pero no respondía": el STT de la pregunta daba 402
+
+**No es el firmware: build y flash estaban bien.** Evidencia del log del
+12-06 (5 intentos, filas 187-191):
+
+```
+[wake] 'Hola, Yachaybot.' -> ACTIVADO | subida=115 ms, STT=2227 ms
+[<-] Pregunta: 122880 bytes (3.84 s)
+[oreja] El STT fallo: 402 Client Error: Payment Required .../v1/speech_to_text
+[oreja] '' (1536 ms)
+[silencio] No se encontro una pregunta valida.
+[datos] Interaccion registrada con ID 187.
+```
+
+El **wake word es local** y funciona (`'Yachaybot.' -> ACTIVADO`), por eso
+el robot despierta. La **pregunta** va a MiniMax, que devuelve **402 Payment
+Required** (cuota agotada) → transcripción vacía → `[silencio]`. El robot
+oía el nombre y luego callaba.
+
+**Fix, sin código:** `YACHAYBOT_STT_PROVIDER=local` (ya existe la rama,
+`server.py:631`). `faster_whisper 1.2.1` está instalado. **Ojo:** el log
+del 12-06 trae `[wake] El STT local fallo (sin whisper); se usa el
+remoto.` en la línea 3775 — hay que verificar por qué el modo local falló
+esa vez antes de darlo por bueno.
+
+### Base de producción: 30 filas, no 25 (5 de basura del 12-06)
+
+`select count(*), min(id), max(id)` → `30 | 159 | 191`. Las 25 buenas
+(159-183) están **intactas**. Las 5 sobrantes (187-191) son del 12-06
+14:39-14:40, todas `(sin transcripcion)`, `Español/Otros`: son los 5
+intentos fallidos del BUG B.
+
+`scripts/limpiar_demo.py` conserva las 25 más antiguas por fecha, así que
+borraría exactamente esas 5. **NO se ejecutó: es destructivo sobre
+producción y la decisión es de Giordan.**
+
+### Lo que YA NO está bloqueado
+
+**El driver de NVIDIA carga.** `/dev/nvidia0`, `/dev/nvidiactl`,
+`/dev/nvidia-modeset` presentes; `nvidia-smi` → `RTX 3050 Laptop GPU,
+4096 MiB, 0 MiB usados`. El bloqueo §0k/§0j (módulo compilado para otro
+kernel) **está resuelto**. Ollama responde (`0.40.19`).
+
+### ❌ Corrección a Giordan: el RAG NO está conectado al robot ni al agente
+
+Giordan reportó el 07-dic que "todo ya funciona en local con ayuda del RAG
+y embeddings". **Medido, eso no es cierto todavía:**
+
+| Dónde | ¿Usa embeddings? | Qué usa de verdad |
+|---|---|---|
+| `/talk` (robot) | ❌ | `buscar_respuesta_quechua_validada` (`robot/cerebro.py:432`) = **diccionario de 10 frases fijas** por texto normalizado. No hay vectores. |
+| `/api/agente` (docente) | ❌ | `web/agente.py` **no importa `conocimiento` en absoluto** (grep vacío). Solo `resumir_historial` sobre la base. |
+| Panel `/conocimiento` | ✅ | `web/panel.py` sí usa `conocimiento.servicio` → búsqueda semántica real. |
+
+Además, el corpus que carga `conocimiento/nucleo.py:39` es
+`conocimiento/datos/corpus_prueba.json` (**14 KB de contenido de prueba,
+con su propio aviso de "no es material oficial"**), **no** el corpus
+MINEDU de 213 640 caracteres (`corpus_quechua_minedu.json`, 190 páginas de
+quechua chanka) ni sus embeddings.
+
+Es decir: **lo local y el motor de embeddings existen y están verificados
+por separado, pero el cable de `/talk` y `/api/agente` al RAG no está
+tendido.** Los 4 scripts WIP del commit `074716f` son precisamente los que
+miden si ese cable puede tenderse.
+
+### Sobre reemplazar el 7b
+
+Los dos siguen instalados (`qwen2.5:7b` 4,7 GB, `qwen2.5:3b` 1,9 GB). Con
+la GPU ya libre, la medición del §0i (7b = mejor texto en español, **misma
+degeneración en quechua**) es la que decide. **Antes de cambiar de modelo
+hay que ejecutar la batería del commit `0eb2537`**, que es exactamente lo
+que quedó sin correr. No se decide a ojo.
+
+### Próximos pasos, en orden
+
+1. **BUG A** (1 línea + test): sin esto, ninguna respuesta en quechua sale
+   por la ruta rápida y el log se llena de `NameError`.
+2. **BUG B**: arrancar con `YACHAYBOT_STT_PROVIDER=local` y verificar por
+   qué el log del 12-06 dice "sin whisper". Sin esto el robot sigue mudo.
+3. **Limpiar las 5 filas** de producción (espera la orden de Giordan).
+4. **Ejecutar los 7 scripts WIP** y escribir sus resultados aquí. Es lo que
+   desbloquea tanto el RAG como la decisión del 7b.
+5. **Tender el cable del RAG** a `/talk` y `/api/agente` — solo después de
+   que (4) diga si el RAG quechua contra quechua funciona, y solo si
+   Giordan lo pide: hoy nadie lo consume fuera del panel.
 
 ---
 
